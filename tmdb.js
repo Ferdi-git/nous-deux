@@ -1,6 +1,6 @@
 // Recherche de films et séries avec TMDB (themoviedb.org).
 // Colle ta clé TMDB entre les guillemets : la "Clé d'API" (courte) ou le "Jeton d'accès en lecture" (très long).
-export const TMDB_CLE = "A_REMPLACER";
+export const TMDB_CLE = "b13ef9d4b73b8b72fc399ffe61a50fa2";
 
 export const actif = TMDB_CLE !== "A_REMPLACER" && TMDB_CLE.trim() !== "";
 const IMAGES = "https://image.tmdb.org/t/p/w185";
