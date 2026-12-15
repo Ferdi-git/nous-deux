@@ -59,7 +59,7 @@ const RUBRIQUES = {
 
 const $ = (s) => document.querySelector(s);
 let moi = null;          // utilisateur connecté
-let onglet = "coeur";     // l'app s'ouvre sur l'écran « Je t'aime »
+let onglet = "notes";     // l'app s'ouvre sur le Carnet
 let donnees = {};        // { rubrique: [éléments] }
 let membres = {};
 let themes = {};          // { uid: thème choisi }
@@ -374,7 +374,7 @@ function afficher(animer = false) {
   // Barre du bas : un bouton par rubrique, sauf les groupes (Carnet, Écrans) qui n'en ont qu'un.
   const monGroupe = groupeDe(onglet);
   if (monGroupe) dernier[monGroupe] = onglet;
-  coeur.appliquerTheme(coeur.themeDuJour(monTheme()));
+  coeur.appliquerTheme(monTheme());
   const lesNouveaux = (g) => (g === "cadeaux" ? [...(donnees.cadeaux || []), ...cadeaux.lesIdees()] : itemsDe(g));
   const boutons = Object.entries(RUBRIQUES).filter(([cle]) => !groupeDe(cle) || GROUPES[cle]).map(([cle, { nom }]) => {
     const groupe = GROUPES[cle]?.rubs || [cle];
@@ -390,21 +390,9 @@ function afficher(animer = false) {
     if (!actif && nouv) b.append(el("i", { className: "point", ariaLabel: "nouveau" }));
     return b;
   });
-  // Bouton cœur rond au milieu de la barre.
-  const bCoeur = el("button", { type: "button", className: "bouton-coeur" + (onglet === "coeur" ? " actif" : ""), ariaLabel: "Je t'aime",
-    onclick: () => { if (onglet !== "coeur") { marquerVu(onglet); cadeaux.fermerPersonne(); onglet = "coeur"; scrollTo(0, 0); afficher(true); } } });
-  bCoeur.append(dessin(coeur.ICONE_COEUR, { className: "rond" }));
-  if (coeur.pointCoeur()) bCoeur.append(el("i", { className: "point" }));
-  boutons.splice(2, 0, bCoeur);
   $("#onglets").replaceChildren(...boutons);
-  $("#ajouter").hidden = onglet === "coeur";
+  $("#ajouter").hidden = false;
   const outils = $("#outils");
-  if (onglet === "coeur") {
-    for (const id of ["#carnet", "#progression", "#filtres", "#tags", "#btn-modifier", "#outils"]) $(id).hidden = true;
-    $("#btn-profil").hidden = false;
-    $("#titre").textContent = "Nous deux";
-    return coeur.afficher($("#liste"));
-  }
 
   // Interrupteur en haut d'un groupe : Notes / À faire, ou Films / Séries / Jeux.
   const seg = $("#carnet");
@@ -1078,23 +1066,19 @@ function ouvrirProfil() {
   const nom = el("input", { value: membres[moi.uid] || "", maxLength: 30, placeholder: "Ton prénom", autocomplete: "given-name" });
   const grand = el("span", { className: "avatar grand", textContent: initiale(moi.uid), style: `background:${couleur(moi.uid)}` });
   const pastilles = el("div", { className: "themes" });
-  const impose = coeur.themeImpose();
   const dessinerThemes = () => pastilles.replaceChildren(...Object.entries(coeur.THEMES).map(([cle, t]) =>
     el("button", { type: "button", className: cle === choisi ? "on" : "", ariaPressed: String(cle === choisi), onclick: () => {
       choisi = cle; dessinerThemes();
-      if (!impose) coeur.appliquerTheme(cle); // aperçu immédiat
+      coeur.appliquerTheme(cle); // aperçu immédiat
     } }, el("i", { style: `background:linear-gradient(135deg,${t.a},${t.b})` }), `${t.emoji} ${t.nom}`)));
   dessinerThemes();
-  const annuler = () => { coeur.appliquerTheme(coeur.themeDuJour(avant)); fermerFiche(); };
+  const annuler = () => { coeur.appliquerTheme(avant); fermerFiche(); };
   const contenu = [
     // Le titre prend le focus à l'ouverture : le clavier ne s'ouvre pas tout seul.
     el("div", { className: "tete-profil", tabIndex: -1, autofocus: true }, grand,
       el("div", {}, el("h3", { textContent: prenom(moi.uid) }), el("span", { className: "sous", textContent: moi.email || "" }))),
     el("label", {}, "Mon prénom", nom),
-    el("div", { className: "groupe" }, "Mon thème", pastilles,
-      el("span", { className: "sous", textContent: impose
-        ? `Aujourd'hui tu as le thème de ${prenom(impose.uid)}, qui t'a dit je t'aime en premier 😉. Le tien revient à minuit.`
-        : "Si l'autre te dit « je t'aime » avant toi, tu auras son thème jusqu'à minuit." })),
+    el("div", { className: "groupe" }, "Mon thème", pastilles),
     el("div", { className: "actions" },
       el("button", { type: "button", textContent: "Annuler", onclick: annuler }),
       el("button", { className: "principal", textContent: "Enregistrer" })),
@@ -1112,7 +1096,7 @@ function ouvrirProfil() {
     fermerFiche();
     afficher();
   });
-  fiche.addEventListener("close", () => coeur.appliquerTheme(coeur.themeDuJour(monTheme())), { once: true });
+  fiche.addEventListener("close", () => coeur.appliquerTheme(monTheme()), { once: true });
 }
 
 function montrer(id) {
@@ -1122,7 +1106,7 @@ function montrer(id) {
 function demarrer(utilisateur) {
   ecoutes.forEach((stop) => stop());
   ecoutes = []; donnees = {}; membres = {}; themes = {}; recherche = {}; sagasOuvertes = new Set();
-  coeur.arreter(); repas.arreter(); onglet = "coeur";
+  repas.arreter(); onglet = "notes";
   cadeaux.setPersonnes([]); cadeaux.setIdees([]); cadeaux.fermerPersonne();
   moi = utilisateur;
   fiche.close();
@@ -1152,7 +1136,6 @@ function demarrer(utilisateur) {
     if (themes[moi.uid]) localStorage.setItem("nous2-mon-theme", themes[moi.uid]);
     afficher();
   }, erreur));
-  coeur.suivreJour();
   repas.suivre();
   ecoutes.push(store.ecouterDoc("reglages", "categories", (d) => { listeCategories = Array.isArray(d.liste) ? d.liste : null; afficher(); redessinerCategories?.(); }, () => {}));
   chargerVisites();
@@ -1166,14 +1149,6 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) marqu
 $("#ajouter").onclick = () => (onglet === "cadeaux" ? cadeaux.ajouter() : ouvrirFiche(onglet));
 $("#btn-modifier").onclick = () => cadeaux.modifierPersonne();
 
-coeur.init({
-  el, avatar, prenom, toast, ecrire,
-  moi: () => moi,
-  monTheme,
-  autreUid: () => Object.keys(membres).find((u) => u !== moi.uid) || null,
-  rafraichir: () => { if (moi) afficher(); },
-});
-
 repas.init({ el, avatar, prenom, toast, ecrire, ouvrirFeuille, fermerFiche, jourParis: coeur.jourParis,
   moi: () => moi,
   autreUid: () => Object.keys(membres).find((u) => u !== moi.uid) || null,
@@ -1181,12 +1156,10 @@ repas.init({ el, avatar, prenom, toast, ecrire, ouvrirFeuille, fermerFiche, jour
   restosAvecTag: (t) => (donnees.restos || []).filter((r) => (r.tags || []).includes(t)).map((r) => r.titre),
   rafraichir: () => { if (moi) afficher(); },
 });
-// Passage au nouveau jour (heure de Paris) quand l'app reste ouverte : le bouton « je t'aime » revient,
-// le vote du repas repart à zéro. Réveil pile à minuit, plus une vérification toutes les 15 s
+// Passage au nouveau jour (heure de Paris) quand l'app reste ouverte : le vote du repas repart à zéro. Réveil pile à minuit, plus une vérification toutes les 15 s
 // et au retour de l'app au premier plan (l'iPhone met les minuteurs en pause quand l'app est en arrière-plan).
 function nouveauJour() {
   if (!moi) return;
-  coeur.suivreJour();
   repas.suivre();
   afficher();
 }
