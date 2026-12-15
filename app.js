@@ -2,6 +2,7 @@ import * as store from "./store.js";
 import * as cadeaux from "./cadeaux.js";
 import * as tmdb from "./tmdb.js";
 import * as rawg from "./rawg.js";
+import * as lieux from "./lieux.js";
 import * as coeur from "./coeur.js";
 import * as repas from "./repas.js";
 
@@ -816,15 +817,16 @@ function ouvrirFiche(cle, item) {
     blocSerie = el("label", { className: "bascule" }, el("span", {}, "📺 C'est une série", el("small", { textContent: "Sinon, c'est un film" })), caseSerie);
   }
 
-  // Films / séries : suggestions TMDB pendant qu'on tape le titre. Jeux : suggestions RAWG.
+  // Films / séries : suggestions TMDB pendant qu'on tape le titre. Jeux : suggestions RAWG. Restos : OpenStreetMap.
   let choixTmdb = null;
   const pourJeux = cle === "jeux";
-  const source = pourJeux ? "RAWG" : "TMDB";
-  if ((r.tmdb && tmdb.actif) || (pourJeux && rawg.actif)) {
+  const pourRestos = cle === "restos";
+  const source = pourJeux ? "RAWG" : pourRestos ? "OpenStreetMap" : "TMDB";
+  if ((r.tmdb && tmdb.actif) || (pourJeux && rawg.actif) || pourRestos) {
     const titre = saisies.titre;
     const liste = el("div", { className: "suggestions", hidden: true });
     titre.autocomplete = "off";
-    titre.placeholder = pourJeux ? "Tape le nom du jeu, je propose…" : "Tape un titre, je propose…";
+    titre.placeholder = pourJeux ? "Tape le nom du jeu, je propose…" : pourRestos ? "Nom du resto et la ville, je propose…" : "Tape un titre, je propose…";
     champs.splice(champs.indexOf(titre.parentElement) + 1, 0, liste); // hors du <label>, sinon Safari détourne le toucher
     let minuteur = null, requete = null;
     let chrono = null;
@@ -854,23 +856,26 @@ function ouvrirFiche(cle, item) {
       minuteur = setTimeout(async () => {
         requete = new AbortController();
         try {
-          const resultats = pourJeux ? await rawg.chercher(texte, requete.signal, tmdb.nettoyer) : await tmdb.chercher(texte, requete.signal);
+          const resultats = pourJeux ? await rawg.chercher(texte, requete.signal, tmdb.nettoyer)
+            : pourRestos ? await lieux.chercher(texte, requete.signal) : await tmdb.chercher(texte, requete.signal);
           if (!resultats.length) return clearInterval(chrono), message(`Pas trouvé sur ${source}. Tu peux l'ajouter quand même avec ce titre.`);
           clearInterval(chrono);
-          const infos = (f) => (pourJeux ? [f.annee, f.plateformes.slice(0, 3).join(", ")] : [f.annee, f.genre, ...(f.genres || []).slice(0, 2)]).filter(Boolean).join(" · ");
+          const infos = (f) => (pourJeux ? [f.annee, f.plateformes.slice(0, 3).join(", ")] : pourRestos ? [f.type, f.adresse]
+            : [f.annee, f.genre, ...(f.genres || []).slice(0, 2)]).filter(Boolean).join(" · ");
           liste.replaceChildren(...resultats.map((f) => el("button", { type: "button", className: "suggestion" + (pourJeux ? " jeu" : ""), onclick: () => {
             choixTmdb = f;
             titre.value = tmdb.nettoyer(f.titre);
             if (caseSerie) caseSerie.checked = f.tmdbType === "tv";
-            if (saisies.details && !saisies.details.value.trim()) saisies.details.value = pourJeux ? f.plateformes.join(", ") : [f.annee, f.genre].filter(Boolean).join(" · ");
+            if (saisies.details && !saisies.details.value.trim()) saisies.details.value = pourJeux ? f.plateformes.join(", ") : pourRestos ? f.adresse : [f.annee, f.genre].filter(Boolean).join(" · ");
             // Jeux : on va chercher le lien direct vers la page Steam.
             if (pourJeux && f.surSteam) rawg.lienSteam(f.rawgId).then((u) => { f.steam = u; }).catch(() => {});
             liste.hidden = true;
           } },
             // Toucher l'affiche l'agrandit (pour bien choisir le bon), toucher le reste choisit.
             f.poster ? el("img", { src: f.poster, alt: "Agrandir l'affiche", loading: "lazy", onclick: (e) => { e.stopPropagation(); e.preventDefault(); agrandir(f); } })
-              : el("span", { className: "sans-affiche", textContent: pourJeux ? "🎮" : "🎬" }),
+              : el("span", { className: "sans-affiche", textContent: pourJeux ? "🎮" : pourRestos ? "🍽️" : "🎬" }),
             el("span", {}, el("b", { textContent: f.titre }), el("small", { textContent: infos(f) })))));
+          if (pourRestos) liste.append(el("small", { className: "source", textContent: "Source : © les contributeurs OpenStreetMap" }));
           liste.hidden = false;
         } catch (e) {
           if (e.name !== "AbortError") message(navigator.onLine ? `${source} ne répond pas, réessaie dans un instant.` : "Pas de réseau : je ne peux pas chercher.");
@@ -993,6 +998,8 @@ function ouvrirFiche(cle, item) {
       el("small", { textContent: item.tmdbId ? "et où le regarder" : item.rawgId ? "et le lien Steam" : "" }))));
   contenu.push(...champs);
   if (r.tmdb && item && !item.tmdbId) contenu.push(el("div", { className: "groupe" }, "Où le regarder", lienJustWatch(item.titre)));
+  if (pourRestos && item) contenu.push(el("div", { className: "groupe" }, "Y aller", el("a", { href: lieux.lienCarte(item), target: "_blank", rel: "noopener",
+    className: "lien-tmdb", textContent: "📍 Ouvrir dans Google Maps ›" })));
   for (const bloc of [blocSerie, blocIcone, blocJeu, blocTags, blocVu, blocNote, blocSaga]) if (bloc) contenu.push(bloc);
   contenu.push(el("div", { className: "actions" },
     el("button", { type: "button", textContent: "Annuler", onclick: fermerFiche }),
@@ -1013,6 +1020,9 @@ function ouvrirFiche(cle, item) {
       if (pourJeux) {
         const { rawgId, poster, annee, plateformes, steam } = choixTmdb;
         Object.assign(valeurs, { rawgId, poster, annee, plateformes, steam: steam || "" });
+      } else if (pourRestos) {
+        const { lat, lon, osm } = choixTmdb;
+        Object.assign(valeurs, { lat, lon, osm });
       } else {
         const { tmdbId, tmdbType, poster, annee, genres } = choixTmdb;
         Object.assign(valeurs, { tmdbId, tmdbType, poster, annee, genres });
