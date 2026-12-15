@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffe3e8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#3a1a25" media="(prefers-color-scheme: dark)">
+  <title>Nous Deux</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="Nous Deux">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <p id="chargement">Chargement…</p>
+
+  <form id="connexion" hidden>
+    <img class="logo" src="icon-192.png" alt="">
+    <h1>Nous Deux</h1>
+    <p class="bienvenue">Rien que nous deux ♥</p>
+    <label>Email <input name="email" type="email" autocomplete="username" required></label>
+    <label>Mot de passe <input name="mdp" type="password" autocomplete="current-password" required></label>
+    <button class="principal">Se connecter</button>
+    <a class="lien-installer" href="installer.html">📲 Installer l'app sur ton téléphone</a>
+  </form>
+
+  <div id="app" hidden>
+    <header>
+      <h1 id="titre"></h1>
+      <button id="btn-modifier" type="button" aria-label="Modifier la personne" hidden>•••</button>
+      <button id="btn-profil" type="button"></button>
+    </header>
+    <div id="carnet" class="filtres deux carnet" hidden></div>
+    <div id="progression" class="progression" hidden></div>
+    <div id="filtres" class="filtres" hidden></div>
+    <div id="tags" class="rangee-tags" hidden></div>
+    <div id="outils" class="outils" hidden>
+      <input id="recherche" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Rechercher">
+      <div id="tri" class="tri"></div>
+    </div>
+    <main id="liste"></main>
+    <button id="ajouter" type="button" aria-label="Ajouter"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <nav id="onglets"></nav>
+  </div>
+
+  <dialog id="fiche" class="feuille"><form method="dialog" id="form-fiche"></form></dialog>
+  <dialog id="alerte" class="alerte"><form method="dialog" id="form-alerte"></form></dialog>
+  <dialog id="grand" class="grand"><div id="form-grand"></div></dialog>
+  <div id="toast" role="status" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

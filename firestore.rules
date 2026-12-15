@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Les deux UID autorisés : le tien, puis celui de ta copine (console Firebase > Authentication > Users).
+    function membre() {
+      return request.auth != null && request.auth.uid in ['UID_TOI', 'UID_COPINE'];
+    }
+    // Chacun ne peut toucher qu'à SA note.
+    function maNoteSeulement(avant) {
+      return request.resource.data.ratings.diff(avant).affectedKeys().hasOnly([request.auth.uid]);
+    }
+
+    match /membres/{uid} {
+      allow read: if membre();
+      allow write: if membre() && request.auth.uid == uid;
+    }
+    match /notes/{id}  { allow read, write: if membre(); }
+    match /envies/{id} { allow read, write: if membre(); }
+
+    // "Je t'aime" : un document par jour. Chacun ne peut écrire que SON champ, une seule fois par jour.
+    match /jetaime/{jour} {
+      allow read: if membre();
+      allow create: if membre() && request.resource.data.keys().hasOnly([request.auth.uid]);
+      allow update: if membre() && !(request.auth.uid in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([request.auth.uid]);
+    }
+
+    // Cadeaux : les personnes sont partagées.
+    match /personnes/{id} { allow read, write: if membre(); }
+
+    // Idées cadeaux : une idée "secrète" n'est visible et modifiable que par celui qui l'a écrite.
+    match /idees/{id} {
+      allow read, delete: if membre() && (resource.data.secret == false || resource.data.auteur == request.auth.uid);
+      allow create: if membre() && request.resource.data.auteur == request.auth.uid && request.resource.data.secret is bool;
+      allow update: if membre()
+        && (resource.data.secret == false || resource.data.auteur == request.auth.uid)
+        && request.resource.data.auteur == resource.data.auteur
+        && request.resource.data.secret is bool
+        && (request.resource.data.secret == resource.data.secret || resource.data.auteur == request.auth.uid);
+    }
+
+    match /restos/{id} {
+      allow read, delete: if membre();
+      allow create: if membre() && maNoteSeulement({});
+      allow update: if membre() && maNoteSeulement(resource.data.ratings);
+    }
+    match /films/{id} {
+      allow read, delete: if membre();
+      allow create: if membre() && maNoteSeulement({});
+      allow update: if membre() && maNoteSeulement(resource.data.ratings);
+    }
+    // Jeux : comme les films, chacun ne touche qu'à SA note.
+    match /jeux/{id} {
+      allow read, delete: if membre();
+      allow create: if membre() && maNoteSeulement({});
+      allow update: if membre() && maNoteSeulement(resource.data.ratings);
+    }
+    // Notes d'envie du repas : un document par jour, chacun n'écrit (ou n'efface) que SON champ.
+    match /repas/{jour} {
+      allow read: if membre();
+      allow create: if membre() && request.resource.data.keys().hasOnly([request.auth.uid]);
+      allow update: if membre() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([request.auth.uid]);
+    }
+    // Réglages partagés (liste des catégories des restos…).
+    match /reglages/{id} { allow read, write: if membre(); }
+    // Boîte à idées pour améliorer l'app : réservée à vous deux, comme le reste.
+    match /suggestions/{id} { allow read, write: if membre(); }
+  }
+}
