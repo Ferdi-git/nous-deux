@@ -25,31 +25,8 @@ export const personneOuverte = () => personnes.find((p) => p.id === ouverte) || 
 const EMOJIS_PERSONNE = ["🌸", "💖", "🎮", "☕", "🐶", "🐱", "⚽", "🎨", "📚", "🎸", "👶", "👵", "👴", "🌟"];
 const EMOJIS_IDEE = ["🎁", "💄", "🧣", "📚", "🌷", "🍫", "🎟️", "✈️", "👕", "💍", "🎮", "🍷", "🕯️", "🎧"];
 const BUDGETS = ["< 20 €", "20–50 €", "50–100 €", "100 € +"];
-const OCCASIONS = ["Anniversaire", "Noël", "Fête des mères", "Fête des pères", "Saint-Valentin", "Autre"];
 const FONDS = ["#ffe3e8", "#e6ecff", "#fff1d6", "#e3f6ea", "#efe6ff", "#ffe9dc"];
 const hache = (t) => [...(t || "")].reduce((h, x) => (h * 31 + x.charCodeAt(0)) >>> 0, 7);
-
-// Prochaine date de l'occasion : « dans 12 j » ou « le 22 déc. ».
-function prochaine(p) {
-  let mmjj = p.date ? p.date.slice(5) : (p.occasion === "Noël" ? "12-25" : "");
-  if (!mmjj) return "";
-  const auj = new Date(); auj.setHours(0, 0, 0, 0);
-  const [m, j] = mmjj.split("-").map(Number);
-  let d = new Date(auj.getFullYear(), m - 1, j);
-  if (d < auj) d = new Date(auj.getFullYear() + 1, m - 1, j);
-  const jours = Math.round((d - auj) / 864e5);
-  if (jours === 0) return "aujourd'hui !";
-  if (jours <= 60) return `dans ${jours} j`;
-  return "le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-}
-const ICONES_OCC = { "Noël": "🎄", "Anniversaire": "🎂", "Saint-Valentin": "❤️", "Fête des mères": "💐", "Fête des pères": "👔" };
-const icone = (p) => ICONES_OCC[p.occasion] || "🎉";
-const etiquette = (p) => {
-  const quand = prochaine(p);
-  if (!p.occasion && !quand) return "";
-  const nom = p.occasion === "Anniversaire" ? "Anniv" : (p.occasion || "");
-  return `${icone(p)} ${nom}${quand ? " " + quand : ""}`.trim();
-};
 
 const ideesDe = (id) => idees.filter((i) => i.personne === id);
 
@@ -107,8 +84,6 @@ export function afficher(liste, animer) {
   const hero = el("div", { className: "hero" },
     el("span", { className: "pastille", textContent: p.emoji || "🎁", style: `background:${FONDS[hache(p.nom) % FONDS.length]}` }),
     el("h2", { textContent: p.nom }));
-  const et = etiquette(p);
-  if (et) hero.append(el("span", { className: "occasion", textContent: et }));
 
   const seg = el("div", { className: "filtres", style: `--pos:${vue}` },
     ...[["Idées", aOffrir.length], ["★ Coups de cœur", coups.length], ["Achetées", achetees.length]].map(([nom, n], v) =>
@@ -176,8 +151,6 @@ function grille(liste) {
       el("span", { className: "pastille", textContent: p.emoji || "🎁", style: `background:${FONDS[hache(p.nom) % FONDS.length]}` }),
       el("b", { textContent: p.nom }),
       el("span", { className: "sous", textContent: lui.length ? `${lui.length} idée${lui.length > 1 ? "s" : ""}` : "aucune idée" }));
-    const et = etiquette(p);
-    if (et) b.append(el("span", { className: "occasion", textContent: et }));
     if (c.estNouveau(p) || ideesDe(p.id).some(c.estNouveau)) {
       b.classList.add("nouvelle");
       b.append(el("span", { className: "nouveau", textContent: "nouveau" }));
@@ -324,14 +297,10 @@ function fichePersonne(p) {
   const { el } = c;
   const nom = el("input", { value: p?.nom || "", required: true, maxLength: 40, placeholder: "Prénom" });
   const { saisie, rangee } = choixEmoji(EMOJIS_PERSONNE, p?.emoji || "🎁");
-  const occ = el("select", {}, el("option", { value: "", textContent: "—" }), ...OCCASIONS.map((o) => el("option", { value: o, textContent: o })));
-  occ.value = p?.occasion || "";
-  const date = el("input", { type: "date", value: p?.date || "" });
   const contenu = [
     el("h3", { textContent: p ? "Modifier " + p.nom : "Nouvelle personne", tabIndex: -1, autofocus: !!p }),
     el("div", { className: "tete-emoji" }, saisie, el("label", { style: "flex:1" }, "Prénom", nom)),
     el("div", { className: "groupe" }, "Une petite icône", rangee), // div et pas label : bug iPhone
-    el("div", { className: "deux-col" }, el("label", {}, "Occasion", occ), el("label", {}, "Date (facultatif)", date)),
     el("div", { className: "actions" },
       el("button", { type: "button", textContent: "Annuler", onclick: c.fermerFiche }),
       el("button", { className: "principal", textContent: p ? "Enregistrer" : "Créer" })),
@@ -345,7 +314,7 @@ function fichePersonne(p) {
     ouverte = null; c.fermerFiche(); c.rafraichir(true);
   } }));
   c.ouvrirFeuille(contenu, () => {
-    const v = { nom: nom.value.trim(), emoji: saisie.value.trim() || "🎁", occasion: occ.value, date: date.value };
+    const v = { nom: nom.value.trim(), emoji: saisie.value.trim() || "🎁" };
     if (!v.nom) return c.toast("Il faut un prénom.");
     if (p) c.ecrire(store.modifier("personnes", p.id, v));
     else c.ecrire(store.creer("personnes", { ...v, cree: Date.now(), auteur: c.moi().uid }));
@@ -373,7 +342,6 @@ function ficheIdee(i, pers) {
   const [lieu, lLieu] = champ("lieu", "📍 Où l'acheter", { placeholder: "Magasin, ville…", maxLength: 60 });
   const [lien, lLien] = champ("lien", "🔗 Lien", { type: "url", placeholder: "https://…", inputMode: "url" });
   const [taille, lTaille] = champ("taille", "Taille / couleur", { maxLength: 40 });
-  const [pour, lPour] = champ("pour", "Pour", { placeholder: p?.occasion || "Noël, anniv…", maxLength: 40 });
   const [note, lNote] = champ("note", "Note", { multi: true, maxLength: 5000 });
   note.rows = 4;
 
@@ -439,7 +407,7 @@ function ficheIdee(i, pers) {
     el("div", { className: "deux-col" }, lPrix, lLieu),
     lLien,
     blocPhotos,
-    el("div", { className: "deux-col" }, lTaille, lPour),
+    lTaille,
     el("div", { className: "bascule" }, el("span", {}, "Envie", el("small", { textContent: "À quel point ça plairait" })), coeurs),
     lNote,
   ];
@@ -457,7 +425,7 @@ function ficheIdee(i, pers) {
     const v = {
       titre: titre.value.trim(), emoji: saisie.value.trim() || "🎁", budget, envie,
       prix: euros(prix.value), lieu: lieu.value.trim(), tableau: choixTableau.value, lien: lien.value.trim(), taille: taille.value.trim(),
-      pour: pour.value.trim(), note: note.value.trim(),
+      note: note.value.trim(),
     };
     if (!v.titre) return c.toast("Il faut une idée.");
     if (enCours) return c.toast("Attends une seconde, les photos se préparent…");
