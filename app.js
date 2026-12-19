@@ -51,9 +51,10 @@ const RUBRIQUES = {
             nouveau: "Nouveau jeu", vide: ["Aucun jeu pour l'instant", "Notez les jeux auxquels vous voulez jouer : en solo, en coop ou à plusieurs.", "Ajouter un jeu"] },
   // Cadeaux : rubrique spéciale, tout son code est dans cadeaux.js.
   cadeaux: { nom: "Cadeaux", titre: "Nos cadeaux", special: true },
-  // Idées pour améliorer l'app : comme les notes (titre + texte). Collection "suggestions".
+  // Idées pour améliorer l'app : comme les notes (titre + texte). Collection "suggestions",
+  // lisible par Claude sans compte (voir firestore.rules) : il suffit de lui demander « quoi de neuf dans les idées ».
   appli:  { nom: "💡 Idées", titre: "Idées pour l'app", col: "suggestions", champs: [["titre", "Titre"], ["texte", "Explique ton idée", "textarea"]],
-            nouveau: "Nouvelle idée pour l'app", vide: ["Aucune idée pour l'app", "Notez ici ce que vous voulez changer ou ajouter dans l'app.", "Écrire une idée"] },
+            nouveau: "Nouvelle idée pour l'app", vide: ["Aucune idée pour l'app", "Notez ici ce que vous voulez changer ou ajouter dans l'app. Claude les lit directement.", "Écrire une idée"] },
   envies: { nom: "À faire", titre: "À faire", coche: true, champs: [["titre", "On veut…"]],
             nouveau: "Nouvelle envie", vide: ["La liste est vide", "Patinoire, week-end, recette à tester… notez tout ce que vous voulez faire ensemble.", "Ajouter une envie"] },
 };
@@ -510,6 +511,7 @@ function afficher(animer = false) {
   const cartes = (onglet === "films" || onglet === "anim") && !cherche && !pasNote[onglet] && !genreChoisi[onglet] ? avecSagas(visibles, comparer, onglet) : visibles.map((i, n) => carte(onglet, i, n));
   // Restos : bouton « Ce soir, on mange quoi ? » (notes d'envie) en haut de la liste.
   const enTete = [];
+  if (onglet === "appli" && items.length) enTete.push(el("p", { className: "bandeau-claude", textContent: "✅ Claude voit chaque idée. Il suffit de lui demander « quoi de neuf dans les idées ? »" }));
   if (onglet === "restos") {
     const e = repas.etat();
     const b = el("button", { type: "button", className: "bouton-repas", onclick: repas.ouvrir },

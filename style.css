@@ -378,6 +378,7 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .petit { font-size: 12px; }
 .suggestion.jeu img { width: 64px; height: 40px; }
 .plateforme.sans-logo { padding: 4px 10px; }
+.bandeau-claude { background: var(--haut); color: var(--accent); border-radius: 14px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
 /* Films, séries, jeux : miniatures environ deux fois plus grandes */
 .notee.grande-vignette { grid-template-columns: 84px 1fr auto; column-gap: 14px; }
 .grande-vignette .vignette { grid-row: 1 / span 5; width: 84px; height: 120px; border-radius: 14px; font-size: 34px; }

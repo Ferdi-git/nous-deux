@@ -55,7 +55,12 @@ service cloud.firestore {
     }
     // Réglages partagés (liste des catégories des restos…).
     match /reglages/{id} { allow read, write: if membre(); }
-    // Boîte à idées pour améliorer l'app : réservée à vous deux, comme le reste.
-    match /suggestions/{id} { allow read, write: if membre(); }
+    // Boîte à idées pour améliorer l'app. Lecture publique (choix de Ferdi) pour que Claude puisse
+    // les lire sans compte. SEULEMENT cette collection : tout le reste demande d'être connecté.
+    // Personne sans compte ne peut créer, modifier ou supprimer une idée.
+    match /suggestions/{id} {
+      allow read: if true;
+      allow write: if membre();
+    }
   }
 }
