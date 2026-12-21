@@ -597,3 +597,7 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .ligne-menage small { color: var(--doux); font-size: 13px; }
 .choix-tags.taches button { padding: 9px 12px; }
 .detail-tache:empty { display: none; }
+
+/* Photo de profil */
+.boutons-photo { display: flex; flex-wrap: wrap; gap: 8px; }
+.boutons-photo button { padding: 9px 14px; font-size: 14px; }
