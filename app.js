@@ -7,6 +7,7 @@ import * as coeur from "./coeur.js";
 import * as repas from "./repas.js";
 import * as sorties from "./sorties.js";
 import * as menage from "./menage.js";
+import * as noter from "./noter.js";
 
 // Petits dessins (icônes des onglets et des rubriques vides). Ce sont des textes fixes, écrits ici.
 const ICONES = {
@@ -659,6 +660,14 @@ function afficher(animer = false) {
     if (e.tour) b.append(el("i", { className: "point-repas" }));
     enTete.push(b);
   }
+  // « Noter à la chaîne » : tout ce que je n'ai pas noté. D'abord ce qui est déjà vu ou testé, puis les plus récents.
+  const aNoter = r.notes ? items.filter((i) => !maNote(r, i)).sort((a, b) => estVu(b) - estVu(a) || (b.cree || 0) - (a.cree || 0)) : [];
+  if (aNoter.length) {
+    const cle = onglet;
+    enTete.push(el("button", { type: "button", className: "bouton-noter", onclick: () => noter.ouvrir({ r, col: colDe(cle), jeu: cle === "jeux",
+      ids: aNoter.map((i) => i.id), trouver: (id) => itemsDe(cle).find((i) => i.id === id) }) },
+      el("span", { textContent: "🔥" }), el("span", {}, el("b", { textContent: "Noter à la chaîne" }), el("small", { textContent: `${aNoter.length} pas encore noté${aNoter.length > 1 ? "s" : ""} par toi` }))));
+  }
   liste.replaceChildren(...enTete, ...(items.length
     ? (visibles.length ? cartes : [rienIci])
     : [el("div", { className: "vide" }, dessin(DESSINS[r.dessin || onglet]), el("b", { textContent: titreVide }),
@@ -1282,7 +1291,7 @@ function demarrer(utilisateur) {
   repas.arreter(); onglet = "notes";
   cadeaux.setPersonnes([]); cadeaux.setIdees([]); cadeaux.fermerPersonne();
   moi = utilisateur;
-  fiche.close();
+  fiche.close(); $("#noter").close();
   if (!moi) return montrer("connexion");
   const erreur = (e) => toast(e.code === "permission-denied"
     ? "Accès refusé : vérifie les UID dans les règles Firestore." : "Erreur : " + e.code);
@@ -1375,6 +1384,8 @@ menage.init({ el, avatar, prenom, couleur, dateCourte, simplifier, toast, ecrire
   liste: () => donnees.menage || [],
   estNouveau: (i) => estNouveau("menage", i),
 });
+
+noter.init({ el, avatar, prenom, ecrire, estVu, moi: () => moi });
 
 cadeaux.init({
   el, dessin, avatar, prenom, toast, ecrire, demander, ouvrirFeuille, fermerFiche, agrandir, DESSIN_CADEAU,
