@@ -649,3 +649,89 @@ dialog.noter { width: 100%; height: 100dvh; overflow: hidden; background: var(--
 .qui-photo b { display: block; font-size: 17px; line-height: 1.2; }
 .qui-photo small { color: var(--doux); font-size: 13px; }
 .danger-doux { color: var(--rouge); }
+
+/* Notre année (bilan façon Wrapped) : plein écran, texte blanc sur la couleur du thème assombrie. */
+dialog.annee { --teinte: #3b1144; width: 100%; height: 100dvh; overflow: hidden; color: #fff;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 58%, var(--teinte)), color-mix(in srgb, var(--accent) 14%, var(--teinte))); }
+dialog.annee[data-fond="1"] { --teinte: #14235c; }
+dialog.annee[data-fond="2"] { --teinte: #5a1c12; }
+dialog.annee[data-fond="3"] { --teinte: #0e3f45; }
+.annee > div { max-width: 460px; height: 100%; margin: auto; padding: calc(12px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.traits-annee { display: flex; gap: 4px; }
+.traits-annee i { flex: 1; height: 4px; border-radius: 9px; background: #ffffff3d; }
+.traits-annee i.on { background: #fff; }
+.haut-annee { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
+.annee button { background: #ffffff26; color: #fff; }
+.haut-annee button { width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+.bas-annee { display: flex; gap: 10px; }
+.bas-annee button { flex: 1; padding: 12px 6px; }
+.bas-annee button:disabled { visibility: hidden; }
+.bas-annee .suite { background: #fff; color: #2b2226; }
+.page-annee { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; cursor: pointer; overflow-wrap: anywhere; }
+.page-annee > * { flex: none; animation: monte .5s both; }
+.page-annee > :nth-child(n+3) { animation-delay: .15s; }
+.page-annee > :nth-child(n+4) { animation-delay: .3s; }
+.page-annee.centre { text-align: center; }
+.page-annee.centre > :first-child { margin-top: auto; }
+.page-annee.centre > :last-child { margin-bottom: auto; }
+.sur-annee { font-weight: 700; opacity: .85; }
+.page-annee h2 { font-size: 32px; line-height: 1.12; letter-spacing: -.4px; outline: none; text-wrap: balance; margin-top: -8px; }
+.note-annee { font-size: 15px; font-weight: 600; opacity: .92; }
+.visages-annee { display: flex; justify-content: center; }
+.visages-annee .avatar { width: 96px; height: 96px; font-size: 40px; }
+.visages-annee .avatar + .avatar { margin-left: -14px; }
+.bloc-annee { background: #ffffff1f; border-radius: 20px; padding: 14px; display: grid; gap: 10px; }
+.chiffres-annee { display: grid; gap: 6px; }
+.chiffre-annee { display: flex; align-items: baseline; gap: 12px; font-size: 18px; font-weight: 600; }
+.chiffre-annee b { min-width: 64px; font-size: 44px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.annee .sans-image { display: grid; place-items: center; background: #ffffff2e; font-weight: 800; }
+.premier-annee { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.premier-annee img { height: min(30dvh, 260px); aspect-ratio: 2 / 3; object-fit: cover; border-radius: 16px; box-shadow: 0 14px 34px #0006; }
+.premier-annee .sans-image { width: 116px; height: 116px; border-radius: 50%; font-size: 60px; }
+.premier-annee b { font-size: 21px; line-height: 1.2; }
+.premier-annee > span:last-child { font-weight: 800; }
+.rang-annee { display: flex; align-items: center; gap: 10px; }
+.rang-annee em { width: 16px; font-style: normal; font-weight: 800; }
+.rang-annee img, .rang-annee .sans-image { flex: none; width: 30px; height: 42px; border-radius: 8px; object-fit: cover; }
+.rang-annee b { flex: 1; min-width: 0; font-size: 15px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rang-annee > span:last-child { font-weight: 700; font-size: 14px; white-space: nowrap; }
+.gout-annee { gap: 2px; }
+.gout-annee b { font-size: 32px; line-height: 1.2; }
+.gout-annee b::first-letter { text-transform: uppercase; }
+.gout-annee span, .gout-annee small { font-size: 14px; font-weight: 600; }
+.deux-annee { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.score-annee { position: relative; justify-items: center; gap: 4px; padding-top: 22px; font-weight: 700; }
+.score-annee .avatar { width: 60px; height: 60px; font-size: 26px; }
+.score-annee b { font-size: 48px; line-height: 1.1; }
+.score-annee .couronne { position: absolute; top: -18px; font-size: 30px; font-style: normal; line-height: 1.2; }
+.desaccord-annee { display: flex; align-items: center; gap: 14px; }
+.desaccord-annee > img, .desaccord-annee > .sans-image { flex: none; width: 58px; height: 84px; border-radius: 10px; object-fit: cover; font-size: 26px; }
+.desaccord-annee > div { min-width: 0; display: grid; gap: 6px; }
+.desaccord-annee > div > b { font-size: 17px; line-height: 1.2; }
+.desaccord-annee > div > span { display: flex; align-items: center; gap: 8px; }
+.desaccord-annee .avatar { width: 24px; height: 24px; }
+.desaccord-annee .etoiles { color: #ffd166; }
+.desaccord-annee .etoiles em { color: #ffffff4d; }
+.geant-annee { font-size: 104px; line-height: 1; letter-spacing: -3px; white-space: nowrap; }
+.ligne-annee { display: flex; justify-content: space-between; gap: 16px; text-align: left; }
+.ligne-annee b { text-align: right; }
+/* Petits téléphones : on resserre pour que tout tienne sans défiler. */
+@media (max-height: 740px) {
+  .page-annee { gap: 10px; }
+  .page-annee h2 { font-size: 28px; }
+  .chiffre-annee b { font-size: 36px; }
+  .chiffres-annee { gap: 2px; }
+  .premier-annee img { height: 20dvh; }
+  .premier-annee .sans-image { width: 88px; height: 88px; font-size: 44px; }
+  .premier-annee b { font-size: 18px; }
+  .premier-annee { gap: 2px; }
+  .bloc-annee { padding: 10px 12px; gap: 6px; }
+  .rang-annee img, .rang-annee .sans-image { width: 26px; height: 36px; }
+  .rang-annee b { font-size: 14px; line-height: 1.2; }
+}
+
+/* L'entrée du bilan : sur le Carnet en fin d'année, et dans le profil. */
+.bouton-annee { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border-radius: 20px; padding: 14px; color: #fff; background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 62%, #3b1144), color-mix(in srgb, var(--accent) 25%, #14235c)); box-shadow: var(--ombre); }
+.bouton-annee > span:first-child { font-size: 26px; line-height: 1; }
+.bouton-annee b { display: block; font-size: 16px; }
+.bouton-annee small { font-size: 13px; font-weight: 500; }

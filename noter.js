@@ -35,7 +35,7 @@ export function ouvrir({ r, col, ids, trouver }) {
         defaire = () => c.ecrire(store.modifier(col, item.id, { [`envie.${moi}`]: 0 }));
       } else {
         const change = r.aVu && !c.estVu(item);   // « Déjà vu » vient d'être coché ici
-        c.ecrire(store.modifier(col, item.id, change ? { vu: true } : {}, moi, note));
+        c.ecrire(store.modifier(col, item.id, { ...(change ? { vu: true } : {}), ...(c.estVu(item) ? {} : { vuLe: Date.now() }) }, moi, note));   // vuLe : pour le bilan de l'année
         defaire = () => c.ecrire(store.modifier(col, item.id, change ? { vu: item.vu === undefined ? store.effacer() : item.vu } : {}, moi, 0));
       }
       notes++;
