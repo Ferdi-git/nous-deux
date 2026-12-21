@@ -585,7 +585,28 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .ligne-tache > span:first-child { flex: 1; min-width: 0; }
 .fois { display: flex; align-items: center; gap: 5px; min-width: 40px; font-variant-numeric: tabular-nums; }
 .fois.zero { opacity: .35; }
-.ligne-menage { display: flex; align-items: center; gap: 12px; }
+.ligne-menage { display: flex; align-items: center; gap: 6px; }
+.ouvrir-tache { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; background: none; border-radius: 0; text-align: left; font-weight: 400; }
+.merci { flex: none; width: 44px; height: 44px; margin: -6px -6px -6px 0; padding: 0; background: none; font-size: 28px; line-height: 1; color: var(--doux); }
+.merci.on { color: var(--accent); }
+.merci:active { transform: scale(1.25); }
+.merci-recu { flex: none; color: var(--accent); font-size: 13px; font-weight: 700; }
+.confetti { position: fixed; z-index: 25; width: 8px; height: 12px; border-radius: 2px; background: var(--c); pointer-events: none; animation: confetti 1.3s cubic-bezier(.15, .7, .4, 1) forwards; }
+.confetti.en-coeur { width: auto; height: auto; background: none; color: var(--c); font-style: normal; font-size: 18px; line-height: 1; }
+@keyframes confetti { 60% { opacity: 1; } to { opacity: 0; transform: translate(var(--x), calc(var(--y) + 90px)) rotate(var(--r)); } }
+.entete-titres { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.entete-titres button { padding: 10px 0; background: none; color: var(--accent); font-size: 14px; }
+.titres-menage { display: grid; gap: 12px; }
+.medailles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.medaille { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 10px 4px; border-radius: 16px; background: var(--badge); text-align: center; }
+.medaille .emoji { font-size: 28px; line-height: 1.2; }
+.medaille b { font-size: 13px; line-height: 1.25; color: var(--badge-texte); }
+.medaille small { display: flex; align-items: center; gap: 4px; margin-top: auto; font-size: 12px; color: var(--doux); }
+.medaille.egalite { background: var(--champ); }
+.medaille.egalite b { color: var(--doux); }
+.titres-passes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 12px; border-top: 1px solid var(--bord); }
+.titres-passes small { color: var(--doux); font-size: 13px; font-weight: 700; }
+.titres-passes span { display: flex; align-items: center; gap: 4px; }
 .ligne-menage .avatar { width: 34px; height: 34px; font-size: 15px; }
 .ligne-menage b { display: block; }
 .ligne-menage small { color: var(--doux); font-size: 13px; }
