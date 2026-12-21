@@ -1,5 +1,5 @@
 // Ménage : chacun note les tâches qu'il vient de faire, et l'app compare pour que ce soit équitable.
-// Rangé dans la collection "reglages" (déjà autorisée pour vous deux, donc aucune règle Firestore à ajouter) :
+// Rangé dans la collection "reglages" (partagée par vous deux) :
 // un document par tâche faite { type: "menage", tache: "🧹 Passer le balai", qui: uid, jour: "AAAA-MM-JJ", auteur, cree }.
 // "qui" = celui qui a fait la tâche ; "auteur" = celui qui l'a notée (ce n'est pas toujours le même).
 // "merci" (facultatif) = quand l'autre a dit merci, en millisecondes.
