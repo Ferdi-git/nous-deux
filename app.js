@@ -1249,15 +1249,15 @@ function demarrer(utilisateur) {
   ecoutes.push(store.ecouterSi("idees", "auteur", moi.uid, (l) => { miennes = l; fusion(); }, erreurCadeaux));
   const erreurJeux = (e) => toast(e.code === "permission-denied"
     ? "Jeux : il faut publier les nouvelles règles Firestore (voir le guide d'installation)." : "Erreur : " + e.code);
-  const erreurMenage = (e) => toast(e.code === "permission-denied"
-    ? "Ménage : il faut publier les nouvelles règles Firestore." : "Erreur : " + e.code);
+  // Le ménage est rangé dans "reglages" (voir menage.js) : on n'y prend que ses documents.
+  const suivre = (col, cb, err) => (col === "menage" ? store.ecouterSi("reglages", "type", "menage", cb, err) : store.ecouter(col, cb, err));
   const collections = new Set(Object.keys(RUBRIQUES).filter((k) => !RUBRIQUES[k].special).map(colDe));
   for (const col of collections)
-    ecoutes.push(store.ecouter(col, (items) => {
+    ecoutes.push(suivre(col, (items) => {
       const premier = !donnees[col];
       donnees[col] = items;
       afficher(premier && colDe(onglet) === col);
-    }, col === "jeux" ? erreurJeux : col === "menage" ? erreurMenage : erreur));
+    }, col === "jeux" ? erreurJeux : erreur));
   ecoutes.push(store.ecouter("membres", (l) => {
     membres = Object.fromEntries(l.filter((m) => m.nom).map((m) => [m.id, m.nom]));
     themes = Object.fromEntries(l.filter((m) => m.theme).map((m) => [m.id, m.theme]));

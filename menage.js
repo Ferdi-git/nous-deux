@@ -1,5 +1,6 @@
 // Ménage : chacun note les tâches qu'il vient de faire, et l'app compare pour que ce soit équitable.
-// Collection "menage" : un document par tâche faite { tache: "🧹 Passer le balai", qui: uid, jour: "AAAA-MM-JJ", auteur, cree }.
+// Rangé dans la collection "reglages" (déjà autorisée pour vous deux, donc aucune règle Firestore à ajouter) :
+// un document par tâche faite { type: "menage", tache: "🧹 Passer le balai", qui: uid, jour: "AAAA-MM-JJ", auteur, cree }.
 // "qui" = celui qui a fait la tâche ; "auteur" = celui qui l'a notée (ce n'est pas toujours le même).
 import * as store from "./store.js";
 import { iso, versDate } from "./sorties.js";
@@ -141,7 +142,7 @@ function ouvrirTache(faite) {
   if (faite) contenu.push(el("button", { type: "button", className: "supprimer", textContent: "Supprimer", onclick: async () => {
     const ok = await c.demander({ titre: "Supprimer cette tâche ?", texte: "Elle ne comptera plus, chez l'autre non plus.", oui: "Supprimer", non: "Garder" });
     if (!ok) return;
-    c.ecrire(store.supprimer("menage", faite.id));
+    c.ecrire(store.supprimer("reglages", faite.id));
     c.fermerFiche();
   } }));
 
@@ -151,9 +152,9 @@ function ouvrirTache(faite) {
     const valeurs = { tache, qui, jour: date.value };
     if (faite) {
       const changes = Object.fromEntries(Object.entries(valeurs).filter(([k, v]) => v !== faite[k]));
-      if (Object.keys(changes).length) c.ecrire(store.modifier("menage", faite.id, changes));
+      if (Object.keys(changes).length) c.ecrire(store.modifier("reglages", faite.id, changes));
     } else {
-      c.ecrire(store.creer("menage", { ...valeurs, auteur: c.moi().uid, cree: Date.now() }));
+      c.ecrire(store.creer("reglages", { type: "menage", ...valeurs, auteur: c.moi().uid, cree: Date.now() }));
       c.toast(qui === c.moi().uid ? "Noté, merci ♥" : `Noté pour ${c.prenom(qui)} ♥`);
     }
     c.fermerFiche();

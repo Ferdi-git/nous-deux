@@ -61,8 +61,6 @@ service cloud.firestore {
     }
     // Sorties au resto prévues dans le calendrier.
     match /sorties/{id} { allow read, write: if membre(); }
-    // Ménage : les tâches faites par chacun.
-    match /menage/{id} { allow read, write: if membre(); }
     // Réglages partagés (catégories des restos, liste de courses, limite de sorties…).
     match /reglages/{id} { allow read, write: if membre(); }
     // Boîte à idées pour améliorer l'app. Lecture publique (choix de Ferdi) pour que Claude puisse
