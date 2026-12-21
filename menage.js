@@ -6,6 +6,7 @@
 // Les titres du mois (« Reine de la lessive ») ne sont pas enregistrés : ils se calculent à partir des tâches.
 import * as store from "./store.js";
 import { iso, versDate } from "./sorties.js";
+import * as maison from "./maison.js";
 
 let c = null;
 let periode = "tout";
@@ -194,10 +195,11 @@ export function afficher(liste, animer) {
   if (total > combien) lignes.push(el("button", { type: "button", textContent: "Voir plus", onclick: () => { combien += 50; afficher(liste, false); } }));
 
   liste.classList.toggle("anim", animer);
-  liste.replaceChildren(choix, tableau, ...carteTitres(), ...(total
+  liste.replaceChildren(maison.creer(el), choix, tableau, ...carteTitres(), ...(total
     ? [el("b", { className: "libelle-classement", textContent: "Qui fait quoi" }), el("div", { className: "carte taches-menage" }, ...lignesTaches),
       el("b", { className: "libelle-classement", textContent: "Historique" }), ...lignes]
     : [el("p", { className: "rien", textContent: VIDES[periode] + " Touche ＋ quand tu viens de faire une tâche." })]));
+  maison.animer(c.liste(), iso(new Date()));
   feterMercis(tableau);
 }
 
