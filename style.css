@@ -44,7 +44,7 @@ label input, label textarea, label select { color: var(--texte); font-size: 16px
 /* En-tête */
 header { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 640px; margin: auto; padding: calc(18px + env(safe-area-inset-top)) 18px 6px; }
 header h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.4px; }
-#btn-profil { width: 42px; height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 17px; font-weight: 700; box-shadow: 0 4px 12px #0002; }
+#btn-profil { position: relative; width: 42px; height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 17px; font-weight: 700; box-shadow: 0 4px 12px #0002; }
 
 /* Listes et cartes */
 #liste { max-width: 640px; margin: auto; padding: 8px 16px calc(170px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
@@ -184,7 +184,7 @@ html[data-t=nuit] {
 .emoji-saisie { width: 56px; height: 56px; flex: none; padding: 0; text-align: center; font-size: 28px; border-radius: 16px; background: var(--haut); caret-color: var(--accent); }
 .emojis { display: flex; gap: 6px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
 .emojis button { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 20px; }
-/* Restos / jeux : 2 rangées qui défilent sur le côté (plus de petite fenêtre à faire défiler vers le bas) */
+/* Restos : 2 rangées qui défilent sur le côté (plus de petite fenêtre à faire défiler vers le bas) */
 .grille-emojis { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 40px); grid-auto-columns: 40px; overflow-x: auto; overflow-y: hidden; }
 .icone-resto { background: var(--haut) !important; font-size: 30px; }
 .plus-emoji { color: var(--accent); font-weight: 800; background: none !important; border: 2px dashed var(--bord) !important; }
@@ -376,10 +376,9 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .photos-idee img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
 
 .petit { font-size: 12px; }
-.suggestion.jeu img { width: 64px; height: 40px; }
 .plateforme.sans-logo { padding: 4px 10px; }
 .bandeau-claude { background: var(--haut); color: var(--accent); border-radius: 14px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
-/* Films, séries, jeux : miniatures environ deux fois plus grandes */
+/* Films, séries : miniatures environ deux fois plus grandes */
 .notee.grande-vignette { grid-template-columns: 84px 1fr auto; column-gap: 14px; }
 .grande-vignette .vignette { grid-row: 1 / span 5; width: 84px; height: 120px; border-radius: 14px; font-size: 34px; }
 .grande-vignette .icone-resto { font-size: 44px; }
@@ -470,7 +469,7 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .galerie img { flex: 0 0 100%; width: 100%; max-height: 62dvh; object-fit: contain; scroll-snap-align: center; }
 .num-photo { font-weight: 700; }
 
-/* Bouton « Filtre » (restos, films, séries, jeux, cadeaux) */
+/* Bouton « Filtre » (restos, films, séries, cadeaux) */
 .bouton-filtre { display: flex; align-items: baseline; gap: 8px; padding: 7px 14px; border-radius: 99px; background: var(--champ); color: var(--texte); font-size: 14px; font-weight: 700; max-width: 100%; }
 .bouton-filtre small { color: var(--doux); font-weight: 500; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bouton-filtre.on { box-shadow: 0 0 0 2px var(--accent); }
@@ -506,11 +505,6 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .total-jetaime b { font-size: 30px; background: var(--degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .suggestion img { width: 46px; height: 69px; cursor: zoom-in; }
 
-/* Écrans : 4 onglets (Films / Animation / Séries / Jeux) */
-.filtres.quatre { grid-template-columns: repeat(4, 1fr); }
-.filtres.quatre::before { width: calc((100% - 6px) / 4); }
-.filtres.quatre button { font-size: 13px; padding-left: 2px; padding-right: 2px; }
-
 /* Cœur : horloge en direct et heures à la milliseconde */
 .horloge { font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 800; letter-spacing: .5px; color: var(--accent); margin-top: -4px; }
 .heures-fines { white-space: pre-line; font-variant-numeric: tabular-nums; }
@@ -525,7 +519,7 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .etoile-cdc.on { color: #f5a524; }
 .gros-retour { grid-column: 1 / 3; justify-self: stretch; text-align: left; padding: 10px 14px !important; font-size: 17px !important; border-radius: 14px; background: var(--haut) !important; }
 .petit-retour { font-size: 13px; padding: 2px 0; opacity: .8; }
-.filtres:not(.deux):not(.quatre) button { font-size: 13px; }
+.filtres:not(.deux) button { font-size: 13px; }
 
 /* Cœur : heure exacte au toucher */
 .heure-exacte { white-space: pre-line; text-align: center; font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; }
@@ -634,3 +628,9 @@ dialog.noter { width: 100%; height: 100dvh; overflow: hidden; background: var(--
 .fin-noter > span { font-size: 64px; line-height: 1; }
 .fin-noter h3 { font-size: 24px; }
 .fin-noter p { color: var(--doux); }
+
+/* Profil : accès aux idées pour l'app, et point quand l'autre en a ajouté une */
+#btn-profil .point { top: -2px; left: auto; right: -2px; width: 12px; height: 12px; }
+.lien-idees { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px; border-radius: 14px; background: var(--champ); color: var(--texte); font-weight: 700; text-align: left; }
+.lien-idees > :first-child { flex: 1; }
+.lien-idees .nouveau { position: static; }

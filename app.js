@@ -1,7 +1,6 @@
 import * as store from "./store.js";
 import * as cadeaux from "./cadeaux.js";
 import * as tmdb from "./tmdb.js";
-import * as rawg from "./rawg.js";
 import * as lieux from "./lieux.js";
 import * as coeur from "./coeur.js";
 import * as repas from "./repas.js";
@@ -29,7 +28,6 @@ const DESSINS = {
   notes: `<svg viewBox="0 0 140 120">${sol}<rect x="34" y="18" width="72" height="84" rx="10" fill="var(--postit2)" stroke="#f5c96b" stroke-width="3" transform="rotate(-6 70 60)"/><path d="M50 46h40M50 60h40M50 74h24" stroke="#e0b44f" stroke-width="4" stroke-linecap="round" transform="rotate(-6 70 60)"/><text x="104" y="26" font-size="20" fill="#ff8a65">♥</text></svg>`,
   restos: `<svg viewBox="0 0 140 120">${sol}<circle cx="70" cy="66" r="38" fill="var(--carte)" stroke="#f3c9d4" stroke-width="3"/><circle cx="70" cy="66" r="24" fill="none" stroke="#f3c9d4" stroke-width="2"/><path d="M20 30v22a6 6 0 0 0 12 0V30M26 58v44M114 30c-7 7-7 24 0 30v42" stroke="#d6456f" stroke-width="4" stroke-linecap="round" fill="none"/><text x="62" y="74" font-size="20" fill="#ff8a65">♥</text></svg>`,
   films: `<svg viewBox="0 0 140 120">${sol}<rect x="26" y="38" width="88" height="64" rx="12" fill="var(--carte)" stroke="#f3c9d4" stroke-width="3"/><path d="M60 56v28l24-14z" fill="#d6456f"/><path d="M38 38l14-18M66 38l14-18M94 38l10-13" stroke="#f3c9d4" stroke-width="3" stroke-linecap="round"/><text x="108" y="28" font-size="20" fill="#ff8a65">♥</text></svg>`,
-  jeux: `<svg viewBox="0 0 140 120">${sol}<path d="M40 50h60a20 20 0 0 1 20 22l-3 14a10 10 0 0 1-17 5l-10-11H50L40 91a10 10 0 0 1-17-5l-3-14a20 20 0 0 1 20-22z" fill="var(--carte)" stroke="#f3c9d4" stroke-width="3" stroke-linejoin="round"/><path d="M44 66v12M38 72h12" stroke="#d6456f" stroke-width="4" stroke-linecap="round"/><circle cx="92" cy="66" r="4" fill="#d6456f"/><circle cx="100" cy="76" r="4" fill="#ff8a65"/><text x="104" y="38" font-size="20" fill="#ff8a65">♥</text></svg>`,
   envies: `<svg viewBox="0 0 140 120">${sol}<path d="M70 14l12 26 28 3-21 19 6 28-25-14-25 14 6-28-21-19 28-3z" fill="#ffd9a8" stroke="#f5a524" stroke-width="3" stroke-linejoin="round"/><text x="62" y="68" font-size="20" fill="#d6456f">♥</text></svg>`,
 };
 
@@ -47,27 +45,20 @@ const RUBRIQUES = {
             nouveau: "Nouveau plat", vide: ["Aucun plat pour l'instant", "Ajoutez les plats que vous cuisinez, choisissez ceux de la semaine, et la liste de courses se fait toute seule.", "Ajouter un plat"] },
   // Sorties : calendrier des jours où l'on mange dehors, avec une limite par mois. Tout son code est dans sorties.js.
   sorties: { nom: "Sorties", titre: "Nos sorties", page: sorties },
-  // Films, Séries et Jeux partagent l'onglet « Écrans ». Films et séries sont dans la même collection "films".
-  films:  { nom: "Films", titre: "Nos films", col: "films", garde: (i) => !estSerie(i) && !estAnim(i), notes: true, aVu: true, tmdb: true, filtres: ["À voir", "Vus"],
+  // Films et Séries partagent l'onglet « Écrans » et la même collection "films".
+  films:  { nom: "Films", titre: "Nos films", col: "films", garde: (i) => !estSerie(i), notes: true, aVu: true, tmdb: true, filtres: ["À voir", "Vus"],
             champs: [["titre", "Titre du film"], ["details", "Année, plateforme, ciné…"], ["commentaire", "Commentaire", "textarea"]],
             nouveau: "Nouveau film", vide: ["Aucun film pour l'instant", "Ajoutez le prochain film à voir ensemble, et notez-le après.", "Ajouter un film"] },
-  // Films d'animation : rangés à part. Genre « Animation » de TMDB, ou ajoutés depuis cet onglet.
-  anim:   { nom: "Animation", titre: "Nos films d'animation", col: "films", garde: estAnim, notes: true, aVu: true, tmdb: true, filtres: ["À voir", "Vus"], dessin: "films",
-            champs: [["titre", "Titre du film"], ["details", "Année, plateforme, ciné…"], ["commentaire", "Commentaire", "textarea"]],
-            nouveau: "Nouveau film d'animation", vide: ["Aucun film d'animation", "Les films d'animation (Pixar, Ghibli…) se rangent ici tout seuls.", "Ajouter un film"] },
   series: { nom: "Séries", titre: "Nos séries", col: "films", garde: estSerie, notes: true, aVu: true, tmdb: true, filtres: ["À voir", "Vues"], dessin: "films",
             champs: [["titre", "Titre de la série"], ["details", "Année, plateforme…"], ["commentaire", "Commentaire", "textarea"]],
             nouveau: "Nouvelle série", vide: ["Aucune série pour l'instant", "Ajoutez la prochaine série à regarder ensemble, et notez-la après.", "Ajouter une série"] },
-  jeux:   { nom: "Jeux", titre: "Nos jeux", notes: true, aVu: true, filtres: ["À jouer", "Joués"],
-            champs: [["titre", "Nom du jeu"], ["details", "Plateforme (PC, Switch, PS5…)"], ["commentaire", "Commentaire", "textarea"]],
-            nouveau: "Nouveau jeu", vide: ["Aucun jeu pour l'instant", "Notez les jeux auxquels vous voulez jouer : en solo, en coop ou à plusieurs.", "Ajouter un jeu"] },
   // Cadeaux : rubrique spéciale, tout son code est dans cadeaux.js.
   cadeaux: { nom: "Cadeaux", titre: "Nos cadeaux", special: true },
   // Ménage : qui a fait quoi, pour répartir équitablement. Tout son code est dans menage.js.
   menage: { nom: "Ménage", titre: "Le ménage", page: menage },
-  // Idées pour améliorer l'app : comme les notes (titre + texte). Collection "suggestions",
+  // Idées pour améliorer l'app : comme les notes (titre + texte). S'ouvre depuis le profil, pas depuis la barre du bas. Collection "suggestions",
   // lisible par Claude sans compte (voir firestore.rules) : il suffit de lui demander « quoi de neuf dans les idées ».
-  appli:  { nom: "💡 Idées", titre: "Idées pour l'app", col: "suggestions", champs: [["titre", "Titre"], ["texte", "Explique ton idée", "textarea"]],
+  appli:  { nom: "💡 Idées", titre: "Idées pour l'app", col: "suggestions", horsBarre: true, champs: [["titre", "Titre"], ["texte", "Explique ton idée", "textarea"]],
             nouveau: "Nouvelle idée pour l'app", vide: ["Aucune idée pour l'app", "Notez ici ce que vous voulez changer ou ajouter dans l'app. Claude les lit directement.", "Écrire une idée"] },
   envies: { nom: "À faire", titre: "À faire", coche: true, champs: [["titre", "On veut…"]],
             nouveau: "Nouvelle envie", vide: ["La liste est vide", "Patinoire, week-end, recette à tester… notez tout ce que vous voulez faire ensemble.", "Ajouter une envie"] },
@@ -82,34 +73,35 @@ let themes = {};          // { uid: thème choisi }
 const monTheme = () => themes[moi?.uid] || localStorage.getItem("nous2-mon-theme") || "rose";        // { uid: prénom }
 let ecoutes = [];        // fonctions de désabonnement
 // Onglets qui regroupent plusieurs rubriques (interrupteur en haut).
-const GROUPES = { notes: { nom: "Carnet", titre: "Notre carnet", rubs: ["notes", "appli", "envies"] },
+const GROUPES = { notes: { nom: "Carnet", titre: "Notre carnet", rubs: ["notes", "envies"] },
                   restos: { nom: "Repas", titre: "Nos repas", rubs: ["restos", "plats", "sorties"] },
-                  films: { nom: "Écrans", rubs: ["films", "anim", "series", "jeux"] } };
+                  films: { nom: "Écrans", rubs: ["films", "series"] } };
 const groupeDe = (cle) => Object.keys(GROUPES).find((g) => GROUPES[g].rubs.includes(cle)) || null;
+let avantIdees = "notes";   // où revenir en quittant « Idées pour l'app »
 let dernier = { notes: "notes", restos: "restos", films: "films" };   // dernière rubrique ouverte dans chaque groupe
-let tagChoisi = {};      // { rubrique: tag ou mode sélectionné au-dessus de la liste }
+let tagChoisi = {};      // { rubrique: tag sélectionné au-dessus de la liste }
 // Série ou film ? Champ "serie" ; pour les anciens : type TMDB ou « Série » dans les détails.
-function estAnim(i) { return !estSerie(i) && (i.animation ?? (i.genres || []).includes("Animation")); }
 function estSerie(i) { return i.serie ?? (i.tmdbType === "tv" || /s[ée]rie/i.test(i.details || "")); }
+// Les genres de TMDB, réunis en 6 catégories. Un film peut aussi avoir été rangé à la main dans l'animation.
+const genresDe = (i) => tmdb.enCategories([...(i.genres || []), ...(i.animation ? ["Animation"] : [])]);
 const colDe = (cle) => RUBRIQUES[cle]?.col || cle;
 const itemsDe = (cle) => { const r = RUBRIQUES[cle]; const l = donnees[colDe(cle)] || []; return r?.garde ? l.filter(r.garde) : l; };
-// Jeux : façon de jouer + avec qui.
-const MODES = { solo: "🧍 Solo", coop: "🤝 Coop", multi: "🎉 À plusieurs" };
-const ICONES_JEUX = ["🎮", "🕹️", "👾", "🧩", "♟️", "🎲", "🃏", "🏎️", "⚽", "🏀", "🧟", "🐉", "🗡️", "🏰", "🚀", "🔫", "🧙", "🐾", "🌍", "🎵", "🏝️", "👻", "🧠", "🎯", "⛏️", "🐔"];
 // Tri des listes notées, gardé sur le téléphone : "note", "az" ou "date".
 const TRIS = [["note", "★ Note"], ["az", "A → Z"], ["date", "Récents"]];
 const triDe = (cle) => localStorage.getItem("nous2-tri-" + cle) || "note";
 let pasNote = {};        // { rubrique: true } = seulement ce que je n'ai pas encore noté
-let genreChoisi = {};    // { rubrique: "Thriller" } (films, séries)
+let genreChoisi = {};    // { rubrique: "Frissons" } (films, séries)
 // Ma note sur une carte : l'envie avant de l'avoir vu, la note après.
 const maNote = (r, i) => ((r.aVu && !estVu(i) ? i.envie : i.ratings) || {})[moi.uid] || 0;
 let recherche = {};      // { rubrique: texte de la barre de recherche }
 let sagasOuvertes = new Set();
 // Catégories des restos (= cuisines du vote) : liste partagée dans reglages/categories.
-// Tant que personne ne l'a modifiée, ce sont les catégories Uber Eats par défaut. Les tags utilisés s'y ajoutent toujours.
+// Tant que personne ne l'a modifiée, ce sont les catégories courantes par défaut (repas.js). Les tags utilisés s'y ajoutent toujours.
 let listeCategories = null;
+// Liste enregistrée avant le passage à une liste courte (sans "courte") : on en cache les anciennes catégories qu'aucun resto n'utilise.
+const lireCategories = (d) => (!Array.isArray(d.liste) ? null : d.courte ? d.liste : d.liste.filter((t) => !repas.ANCIENNES.includes(t)));
 const categories = () => [...new Set([...(listeCategories || repas.CUISINES), ...tousLesTags()])].sort((a, b) => a.localeCompare(b, "fr"));
-const sauverCategories = (l) => ecrire(store.ecrireDoc("reglages", "categories", { liste: [...new Set(l)] }));
+const sauverCategories = (l) => ecrire(store.ecrireDoc("reglages", "categories", { liste: [...new Set(l)], courte: true }));
 
 function gererCategories() {
   const liste = el("div", { className: "liste-categories" });
@@ -347,11 +339,7 @@ function carteSansBadge(col, item, index) {
     ligne.append(el("span", {}, avatar(uid), notes[uid] ? etoiles(notes[uid]) : el("span", { className: "sous", textContent: enAttente ? "pas d'envie notée" : "pas encore noté" })));
   }
   c.append(ligne);
-  const etiq = [...(item.tags || []), ...(r.tmdb ? item.genres || [] : [])];
-  if (col === "jeux") {
-    if (MODES[item.mode]) etiq.push(MODES[item.mode]);
-    if (item.avec?.length) etiq.push("avec " + item.avec.join(", "));
-  }
+  const etiq = [...(item.tags || []), ...(r.tmdb ? genresDe(item) : [])];
   if (etiq.length) c.append(el("div", { className: "etiquettes" }, ...etiq.map((t) => el("span", { textContent: t }))));
   if (col === "plats") {
     // Case « Cette semaine » : le plat part dans la liste de courses.
@@ -366,13 +354,12 @@ function carteSansBadge(col, item, index) {
   }
   if (enAttente) {
     // Case « Vu » : un toucher et le film passe dans « Vus ».
-    const jeu = col === "jeux";
-    const vu = el("button", { type: "button", className: "case-vu", ariaLabel: jeu ? "Marquer comme joué" : "Marquer comme vu" }, dessin(COCHE), el("span", { textContent: jeu ? "Joué ?" : "Vu ?" }));
+    const vu = el("button", { type: "button", className: "case-vu", ariaLabel: "Marquer comme vu" }, dessin(COCHE), el("span", { textContent: "Vu ?" }));
     vu.onclick = (e) => {
       e.stopPropagation();
       coeurs(vu);
       ecrire(store.modifier(colDe(col), item.id, { vu: true }));
-      toast((jeu ? "Joué" : "Vu") + " ! Touche la carte pour lui mettre ta note.");
+      toast("Vu ! Touche la carte pour lui mettre ta note.");
     };
     c.append(vu);
   }
@@ -385,7 +372,7 @@ function ficheFiltre(cle, items) {
   const corps = el("div", { className: "corps-filtre" });
   const dessiner = () => {
     const tri = triDe(cle);
-    const genres = r.tmdb ? [...new Set(items.flatMap((i) => i.genres || []))].sort((a, b) => a.localeCompare(b, "fr")) : [];
+    const genres = r.tmdb ? tmdb.CATEGORIES.filter((g) => items.some((i) => genresDe(i).includes(g))) : [];
     const puce = (texte, on, faire) => el("button", { type: "button", textContent: texte, className: on ? "on" : "", ariaPressed: String(on), onclick: () => { faire(); dessiner(); afficher(); } });
     corps.replaceChildren(
       el("div", { className: "groupe" }, "Trier par", el("div", { className: "puces" }, ...TRIS.map(([c, nom]) => puce(nom, c === tri, () => localStorage.setItem("nous2-tri-" + cle, c))))),
@@ -496,13 +483,15 @@ function afficher(animer = false) {
   $("#titre").textContent = r ? r.titre : "Nous deux";
   const profil = $("#btn-profil");
   visage(profil, moi.uid);
-  profil.ariaLabel = "Profil";
+  const idees = onglet !== "appli" && itemsDe("appli").some((i) => estNouveau("appli", i));   // une idée de l'autre pas encore lue
+  profil.ariaLabel = "Profil" + (idees ? " (nouvelle idée pour l'app)" : "");
+  if (idees) profil.append(el("i", { className: "point" }));
   // Barre du bas : un bouton par rubrique, sauf les groupes (Carnet, Écrans) qui n'en ont qu'un.
   const monGroupe = groupeDe(onglet);
   if (monGroupe) dernier[monGroupe] = onglet;
   coeur.appliquerTheme(monTheme());
   const lesNouveaux = (g) => (g === "cadeaux" ? [...(donnees.cadeaux || []), ...cadeaux.lesIdees()] : itemsDe(g));
-  const boutons = Object.entries(RUBRIQUES).filter(([cle]) => !groupeDe(cle) || GROUPES[cle]).map(([cle, { nom }]) => {
+  const boutons = Object.entries(RUBRIQUES).filter(([cle, { horsBarre }]) => !horsBarre && (!groupeDe(cle) || GROUPES[cle])).map(([cle, { nom }]) => {
     const groupe = GROUPES[cle]?.rubs || [cle];
     const actif = groupe.includes(onglet);
     const b = el("button", { type: "button", className: actif ? "actif" : "",
@@ -520,13 +509,13 @@ function afficher(animer = false) {
   $("#ajouter").hidden = false;
   const outils = $("#outils");
 
-  // Interrupteur en haut d'un groupe : Notes / À faire, ou Films / Séries / Jeux.
+  // Interrupteur en haut d'un groupe : Notes / À faire, ou Films / Séries.
   const seg = $("#carnet");
   seg.hidden = !monGroupe;
   if (monGroupe) {
     const rubs = GROUPES[monGroupe].rubs;
     if (GROUPES[monGroupe].titre) $("#titre").textContent = GROUPES[monGroupe].titre;
-    seg.className = "filtres carnet" + (rubs.length === 2 ? " deux" : rubs.length === 4 ? " quatre" : "");
+    seg.className = "filtres carnet" + (rubs.length === 2 ? " deux" : "");
     seg.style.setProperty("--pos", rubs.indexOf(onglet));
     seg.replaceChildren(...rubs.map((cle) => {
       const nb = cle === "sorties" ? sorties.compteDuMois() : itemsDe(cle).filter((i) => !i.fait).length;
@@ -537,6 +526,9 @@ function afficher(animer = false) {
       return b;
     }));
   }
+  // « Idées pour l'app » s'ouvre depuis le profil : le titre ramène là où on était.
+  if (onglet === "appli") $("#titre").replaceChildren(el("button", { type: "button", className: "retour", ariaLabel: "Retour", textContent: "‹ " + r.titre,
+    onclick: () => { marquerVu(onglet); onglet = avantIdees; scrollTo(0, 0); afficher(true); } }));
   $("#tags").hidden = true;
   if (r.special) {
     const p = cadeaux.personneOuverte();
@@ -580,7 +572,7 @@ function afficher(animer = false) {
     prog.replaceChildren(el("span", { textContent: `${faits} sur ${items.length} fait${faits > 1 ? "s" : ""}${faits && faits === items.length ? ", bravo vous deux ♥" : ""}` }), barre);
   }
 
-  // Barre de recherche + choix du tri (restos, films, séries, jeux).
+  // Barre de recherche + choix du tri (restos, films, séries).
   outils.hidden = !r.notes || !items.length;
   const champRecherche = $("#recherche");
   if (champRecherche.dataset.pour !== onglet) {
@@ -611,15 +603,14 @@ function afficher(animer = false) {
     barreFiltres.style.setProperty("--pos", choisi);
   }
 
-  // Rangée de puces pour choisir : tags des restos, ou façon de jouer pour les jeux.
+  // Rangée de puces pour choisir : tags des restos.
   const rangeeTags = $("#tags");
-  const puces = onglet === "restos" ? tousLesTags().map((t) => [t, t])
-    : onglet === "jeux" ? Object.entries(MODES).filter(([m]) => items.some((i) => i.mode === m)) : [];
+  const puces = onglet === "restos" ? tousLesTags().map((t) => [t, t]) : [];
   let choisiTag = tagChoisi[onglet];
   if (choisiTag && !puces.some(([v]) => v === choisiTag)) choisiTag = tagChoisi[onglet] = null;
   rangeeTags.hidden = !puces.length && onglet !== "restos";
   if (puces.length || onglet === "restos") {
-    if (choisiTag) visibles = visibles.filter((i) => onglet === "jeux" ? i.mode === choisiTag : (i.tags || []).includes(choisiTag));
+    if (choisiTag) visibles = visibles.filter((i) => (i.tags || []).includes(choisiTag));
     rangeeTags.replaceChildren(...puces.map(([v, nom]) => el("button", { type: "button", className: v === choisiTag ? "on" : "", textContent: nom,
       ariaPressed: String(v === choisiTag), onclick: () => { tagChoisi[onglet] = choisiTag === v ? null : v; afficher(true); } })));
     // Restos : ⚙ pour gérer les catégories (ajouter, renommer, supprimer).
@@ -628,7 +619,7 @@ function afficher(animer = false) {
 
   // Filtre : pas encore noté par moi, genre.
   if (r.notes && pasNote[onglet]) visibles = visibles.filter((i) => !maNote(r, i));
-  if (r.tmdb && genreChoisi[onglet]) visibles = visibles.filter((i) => (i.genres || []).includes(genreChoisi[onglet]));
+  if (r.tmdb && genreChoisi[onglet]) visibles = visibles.filter((i) => genresDe(i).includes(genreChoisi[onglet]));
 
   // Recherche : sans accents ni majuscules, dans le titre, les détails et le commentaire.
   const cherche = simplifier(recherche[onglet] || "");
@@ -639,7 +630,7 @@ function afficher(animer = false) {
   const [titreVide, texteVide, boutonVide] = r.vide;
   const rienIci = el("p", { className: "rien", textContent: cherche ? `Rien ne correspond à « ${recherche[onglet].trim()} ».`
     : (filtre[onglet] === 1 ? r.rienPremier || "Tout est noté, bravo !" : "Rien de noté pour l'instant.") });
-  const cartes = (onglet === "films" || onglet === "anim") && !cherche && !pasNote[onglet] && !genreChoisi[onglet] ? avecSagas(visibles, comparer, onglet) : visibles.map((i, n) => carte(onglet, i, n));
+  const cartes = onglet === "films" && !cherche && !pasNote[onglet] && !genreChoisi[onglet] ? avecSagas(visibles, comparer) : visibles.map((i, n) => carte(onglet, i, n));
   // Restos : bouton « Ce soir, on mange quoi ? » (notes d'envie) en haut de la liste.
   const enTete = [];
   if (onglet === "appli" && items.length) enTete.push(el("p", { className: "bandeau-claude", textContent: "✅ Claude voit chaque idée. Il suffit de lui demander « quoi de neuf dans les idées ? »" }));
@@ -664,7 +655,7 @@ function afficher(animer = false) {
   const aNoter = r.notes ? items.filter((i) => !maNote(r, i)).sort((a, b) => estVu(b) - estVu(a) || (b.cree || 0) - (a.cree || 0)) : [];
   if (aNoter.length) {
     const cle = onglet;
-    enTete.push(el("button", { type: "button", className: "bouton-noter", onclick: () => noter.ouvrir({ r, col: colDe(cle), jeu: cle === "jeux",
+    enTete.push(el("button", { type: "button", className: "bouton-noter", onclick: () => noter.ouvrir({ r, col: colDe(cle),
       ids: aNoter.map((i) => i.id), trouver: (id) => itemsDe(cle).find((i) => i.id === id) }) },
       el("span", { textContent: "🔥" }), el("span", {}, el("b", { textContent: "Noter à la chaîne" }), el("small", { textContent: `${aNoter.length} pas encore noté${aNoter.length > 1 ? "s" : ""} par toi` }))));
   }
@@ -701,7 +692,7 @@ $("#recherche").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.
 
 // ---------- Sagas (trilogies…) ----------
 // Les films d'une même saga sont rangés ensemble sous une carte « saga » qu'on ouvre d'un toucher.
-function avecSagas(films, comparer, cle = "films") {
+function avecSagas(films, comparer) {
   const parSaga = new Map();
   for (const f of films) if (f.saga?.id) parSaga.set(cleSaga(f.saga), [...(parSaga.get(cleSaga(f.saga)) || []), f]);
   const blocs = [];
@@ -722,7 +713,7 @@ function avecSagas(films, comparer, cle = "films") {
   const sortie = [];
   let n = 0;
   for (const bloc of blocs) {
-    if (bloc.length === 1) { sortie.push(carte(cle, bloc[0], n++)); continue; }
+    if (bloc.length === 1) { sortie.push(carte("films", bloc[0], n++)); continue; }
     const id = cleSaga(bloc[0].saga);
     const ouverte = sagasOuvertes.has(id);
     const nom = nomDuBloc(bloc);
@@ -738,7 +729,7 @@ function avecSagas(films, comparer, cle = "films") {
     if (nouv && !ouverte) tete.append(el("span", { className: "nouveau", textContent: "nouveau" }));
     sortie.push(tete);
     if (ouverte) {
-      for (const f of bloc) { const c = carte(cle, f, n++); c.classList.add("dans-saga"); sortie.push(c); }
+      for (const f of bloc) { const c = carte("films", f, n++); c.classList.add("dans-saga"); sortie.push(c); }
       const m = filmsManquants(bloc);
       if (m) sortie.push(m);
     }
@@ -796,7 +787,7 @@ function filmsManquants(bloc) {
     el("b", { textContent: `Il en manque ${manquent.length} dans la saga` }),
     ...manquent.map((f) => el("div", { className: "manquant" },
       f.poster ? el("img", { src: f.poster, alt: "Agrandir l'affiche", loading: "lazy", onclick: () => agrandir(f) }) : el("span", { className: "sans-affiche", textContent: "🎬" }),
-      el("span", {}, el("b", { textContent: f.titre }), el("small", { textContent: [f.annee, ...f.genres].filter(Boolean).join(" · ") })),
+      el("span", {}, el("b", { textContent: f.titre }), el("small", { textContent: [f.annee, ...genresDe(f)].filter(Boolean).join(" · ") })),
       el("button", { type: "button", className: "ajouter-manquant", ariaLabel: "Ajouter " + f.titre, textContent: "＋", onclick: (e) => {
         e.currentTarget.disabled = true;
         ecrire(store.creer("films", { titre: f.titre, details: f.annee, commentaire: "", tmdbId: f.tmdbId, tmdbType: "movie", poster: f.poster, annee: f.annee,
@@ -828,15 +819,6 @@ function agrandir(item) {
   if (item.titre) corps.push(el("h3", { textContent: item.titre }));
   const sous = [item.annee, item.tmdbType ? (item.tmdbType === "tv" ? "Série" : "Film") : ""].filter(Boolean).join(" · ");
   if (sous) corps.push(el("p", { className: "sous", textContent: sous }));
-  if (item.rawgId) {
-    // Jeux : plateformes + lien Steam (direct si on l'a, sinon une recherche Steam).
-    const bloc = el("div", { className: "ou-regarder" }, el("b", { textContent: "Où y jouer" }));
-    if (item.plateformes?.length) bloc.append(el("div", { className: "logos" }, ...item.plateformes.map((p) => el("span", { className: "plateforme sans-logo", textContent: p }))));
-    const lien = /^https:\/\/store\.steampowered\.com\//.test(item.steam || "") ? item.steam : rawg.rechercheSteam(item.titre);
-    bloc.append(el("a", { href: lien, target: "_blank", rel: "noopener", className: "lien-tmdb", textContent: item.steam ? "Voir sur Steam ›" : "Chercher sur Steam ›" }),
-      el("small", { className: "source", textContent: "Source : RAWG" }));
-    corps.push(bloc);
-  }
   if (item.tmdbId && tmdb.actif) {
     const ou = el("div", { className: "ou-regarder" }, el("b", { textContent: "Où le regarder en France" }), el("p", { className: "sous chargeur", textContent: "Je cherche…" }));
     corps.push(ou);
@@ -852,7 +834,7 @@ function agrandir(item) {
     }).catch(() => ou.replaceChildren(ou.firstChild, el("p", { className: "sous", textContent: "Impossible de joindre TMDB. Vérifie ta connexion." })));
   }
   // Film ou série ajouté sans TMDB : au moins une recherche sur JustWatch (services légaux).
-  if (!item.tmdbId && item.serie !== undefined && !item.rawgId) corps.push(el("div", { className: "ou-regarder" }, el("b", { textContent: "Où le regarder" }), lienJustWatch(item.titre)));
+  if (!item.tmdbId && item.serie !== undefined) corps.push(el("div", { className: "ou-regarder" }, el("b", { textContent: "Où le regarder" }), lienJustWatch(item.titre)));
   $("#form-grand").replaceChildren(...corps);
   if (!grand.open) grand.showModal();
   if (galerie && item.depart) galerie.scrollLeft = item.depart * galerie.clientWidth;
@@ -968,16 +950,15 @@ function ouvrirFiche(cle, item) {
     blocSerie = el("label", { className: "bascule" }, el("span", {}, "📺 C'est une série", el("small", { textContent: "Sinon, c'est un film" })), caseSerie);
   }
 
-  // Films / séries : suggestions TMDB pendant qu'on tape le titre. Jeux : suggestions RAWG. Restos : OpenStreetMap.
+  // Films / séries : suggestions TMDB pendant qu'on tape le titre. Restos : OpenStreetMap.
   let choixTmdb = null;
-  const pourJeux = cle === "jeux";
   const pourRestos = cle === "restos";
-  const source = pourJeux ? "RAWG" : pourRestos ? "OpenStreetMap" : "TMDB";
-  if ((r.tmdb && tmdb.actif) || (pourJeux && rawg.actif) || pourRestos) {
+  const source = pourRestos ? "OpenStreetMap" : "TMDB";
+  if ((r.tmdb && tmdb.actif) || pourRestos) {
     const titre = saisies.titre;
     const liste = el("div", { className: "suggestions", hidden: true });
     titre.autocomplete = "off";
-    titre.placeholder = pourJeux ? "Tape le nom du jeu, je propose…" : pourRestos ? "Nom du resto et la ville, je propose…" : "Tape un titre, je propose…";
+    titre.placeholder = pourRestos ? "Nom du resto et la ville, je propose…" : "Tape un titre, je propose…";
     champs.splice(champs.indexOf(titre.parentElement) + 1, 0, liste); // hors du <label>, sinon Safari détourne le toucher
     let minuteur = null, requete = null;
     let chrono = null;
@@ -1007,24 +988,21 @@ function ouvrirFiche(cle, item) {
       minuteur = setTimeout(async () => {
         requete = new AbortController();
         try {
-          const resultats = pourJeux ? await rawg.chercher(texte, requete.signal, tmdb.nettoyer)
-            : pourRestos ? await lieux.chercher(texte, requete.signal) : await tmdb.chercher(texte, requete.signal);
+          const resultats = pourRestos ? await lieux.chercher(texte, requete.signal) : await tmdb.chercher(texte, requete.signal);
           if (!resultats.length) return clearInterval(chrono), message(`Pas trouvé sur ${source}. Tu peux l'ajouter quand même avec ce titre.`);
           clearInterval(chrono);
-          const infos = (f) => (pourJeux ? [f.annee, f.plateformes.slice(0, 3).join(", ")] : pourRestos ? [f.type, f.adresse]
-            : [f.annee, f.genre, ...(f.genres || []).slice(0, 2)]).filter(Boolean).join(" · ");
-          liste.replaceChildren(...resultats.map((f) => el("button", { type: "button", className: "suggestion" + (pourJeux ? " jeu" : ""), onclick: () => {
+          const infos = (f) => (pourRestos ? [f.type, f.adresse]
+            : [f.annee, f.genre, ...genresDe(f).slice(0, 2)]).filter(Boolean).join(" · ");
+          liste.replaceChildren(...resultats.map((f) => el("button", { type: "button", className: "suggestion", onclick: () => {
             choixTmdb = f;
             titre.value = tmdb.nettoyer(f.titre);
             if (caseSerie) caseSerie.checked = f.tmdbType === "tv";
-            if (saisies.details && !saisies.details.value.trim()) saisies.details.value = pourJeux ? f.plateformes.join(", ") : pourRestos ? f.adresse : [f.annee, f.genre].filter(Boolean).join(" · ");
-            // Jeux : on va chercher le lien direct vers la page Steam.
-            if (pourJeux && f.surSteam) rawg.lienSteam(f.rawgId).then((u) => { f.steam = u; }).catch(() => {});
+            if (saisies.details && !saisies.details.value.trim()) saisies.details.value = pourRestos ? f.adresse : [f.annee, f.genre].filter(Boolean).join(" · ");
             liste.hidden = true;
           } },
             // Toucher l'affiche l'agrandit (pour bien choisir le bon), toucher le reste choisit.
             f.poster ? el("img", { src: f.poster, alt: "Agrandir l'affiche", loading: "lazy", onclick: (e) => { e.stopPropagation(); e.preventDefault(); agrandir(f); } })
-              : el("span", { className: "sans-affiche", textContent: pourJeux ? "🎮" : pourRestos ? "🍽️" : "🎬" }),
+              : el("span", { className: "sans-affiche", textContent: pourRestos ? "🍽️" : "🎬" }),
             el("span", {}, el("b", { textContent: f.titre }), el("small", { textContent: infos(f) })))));
           if (pourRestos) liste.append(el("small", { className: "source", textContent: "Source : © les contributeurs OpenStreetMap" }));
           liste.hidden = false;
@@ -1037,7 +1015,7 @@ function ouvrirFiche(cle, item) {
 
   // Films : ranger dans une saga à la main (ex. Prometheus avec les Alien), ou n'en mettre aucune.
   let choixSaga = null, blocSaga = null;
-  if (cle === "films" || cle === "anim") {
+  if (cle === "films") {
     const sagas = new Map(), groupes = new Set();
     for (const f of donnees.films || []) if (f.saga?.id != null && !estSerie(f) && (!groupes.has(cleSaga(f.saga)) || String(f.saga.id) === String(item?.saga?.id))) {
       groupes.add(cleSaga(f.saga)); sagas.set(String(f.saga.id), f.saga);
@@ -1058,8 +1036,7 @@ function ouvrirFiche(cle, item) {
     blocSaga = el("div", { className: "groupe" }, "🎞️ Saga", choixSaga, nomNouvelle);
   }
 
-  // Films, séries, jeux : case « Vu » / « Joué ». Avant, les étoiles = mon envie ; après = ma note.
-  const jeu = cle === "jeux";
+  // Films, séries : case « Vu ». Avant, les étoiles = mon envie ; après = ma note.
   const ancienneEnvie = item?.envie?.[moi.uid] || 0;
   let envie = ancienneEnvie;
   let vu = r.aVu ? (item ? estVu(item) : false) : true;
@@ -1069,7 +1046,7 @@ function ouvrirFiche(cle, item) {
     const titreNote = el("span", {});
     const dessiner = () => {
       const valeur = vu ? note : envie;
-      titreNote.textContent = vu ? "Ma note" : (jeu ? "Mon envie d'y jouer" : "Mon envie de le voir");
+      titreNote.textContent = vu ? "Ma note" : "Mon envie de le voir";
       choix.className = "choix" + (vu ? "" : " rose");
       choix.replaceChildren(...[1, 2, 3, 4, 5].map((n) =>
         el("button", { type: "button", textContent: "★", className: n <= valeur ? "" : "eteinte", ariaLabel: n + " étoiles",
@@ -1080,43 +1057,19 @@ function ouvrirFiche(cle, item) {
     if (r.aVu) {
       const caseVu = el("input", { type: "checkbox", className: "switch", checked: vu });
       caseVu.onchange = () => { vu = caseVu.checked; dessiner(); };
-      blocVu = el("label", { className: "bascule" }, el("span", {}, jeu ? "🎮 Déjà joué" : "👀 Déjà vu",
-        el("small", { textContent: jeu ? "Coche quand vous y avez joué" : "Coche quand vous l'avez vu" })), caseVu);
+      blocVu = el("label", { className: "bascule" }, el("span", {}, "👀 Déjà vu",
+        el("small", { textContent: "Coche quand vous l'avez vu" })), caseVu);
     }
   }
 
-  // Restos et jeux : une icône (emoji). Vide = l'initiale du nom.
+  // Restos et plats : une icône (emoji). Vide = l'initiale du nom.
   let blocIcone = null;
-  if (cle === "restos" || cle === "plats" || jeu) {
-    const { saisie, rangee } = cadeaux.choixEmoji(jeu ? ICONES_JEUX : ICONES_RESTOS, item?.emoji || "", true);
+  if (cle === "restos" || cle === "plats") {
+    const { saisie, rangee } = cadeaux.choixEmoji(ICONES_RESTOS, item?.emoji || "", true);
     saisie.placeholder = (item?.titre || "?").charAt(0).toUpperCase();
     saisies.emoji = saisie;
     blocIcone = el("div", { className: "groupe" }, "Icône", el("div", { className: "tete-emoji" }, saisie,
-      el("span", { className: "sous", textContent: jeu || cle === "plats" ? "Choisis ci-dessous, ou ＋ pour n'importe quel emoji." : "Un plat ou un pays ci-dessous, ou ＋ pour n'importe quel emoji. Sans icône, l'initiale du nom s'affiche." })), rangee);
-  }
-
-  // Jeux : solo / coop / à plusieurs, et avec qui.
-  let mode = item?.mode || "", avec = [...(item?.avec || [])], blocJeu = null;
-  if (jeu) {
-    const modes = el("div", { className: "puces trois" });
-    const dessinerModes = () => modes.replaceChildren(...Object.entries(MODES).map(([m, nom]) => el("button", { type: "button", textContent: nom,
-      className: mode === m ? "on" : "", onclick: () => { mode = mode === m ? "" : m; dessinerModes(); } })));
-    dessinerModes();
-    const qui = el("div", { className: "choix-tags" });
-    const autre = el("input", { placeholder: "Quelqu'un d'autre (ex. Léo)", maxLength: 24, enterKeyHint: "done" });
-    const ajouterQui = () => { const t = autre.value.trim(); if (t && !avec.includes(t)) avec.push(t); autre.value = ""; dessinerQui(); };
-    autre.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ajouterQui(); } });
-    const dessinerQui = () => {
-      const deja = (donnees.jeux || []).flatMap((j) => j.avec || []);
-      const proposes = [...new Set(["Nous deux", ...Object.values(membres), "Des amis", "La famille", ...deja, ...avec])];
-      qui.replaceChildren(...proposes.map((t) => el("button", { type: "button", textContent: t, className: avec.includes(t) ? "on" : "",
-        onclick: () => { avec = avec.includes(t) ? avec.filter((x) => x !== t) : [...avec, t]; dessinerQui(); } })));
-    };
-    dessinerQui();
-    blocJeu = el("div", { className: "bloc-tags" },
-      el("span", { className: "libelle", textContent: "Comment on y joue" }), modes,
-      el("span", { className: "libelle", textContent: "Avec qui" }), qui,
-      el("div", { className: "ajout-tag" }, autre, el("button", { type: "button", textContent: "Ajouter", onclick: ajouterQui })));
+      el("span", { className: "sous", textContent: cle === "plats" ? "Choisis ci-dessous, ou ＋ pour n'importe quel emoji." : "Un plat ou un pays ci-dessous, ou ＋ pour n'importe quel emoji. Sans icône, l'initiale du nom s'affiche." })), rangee);
   }
 
   // Restos : choix des tags + création d'un nouveau tag.
@@ -1132,7 +1085,7 @@ function ouvrirFiche(cle, item) {
     };
     nouveau.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ajouterTag(); } });
     const dessinerTags = () => {
-      const proposes = [...new Set([...tousLesTags(), ...mesTags, ...categories()])];   // + les catégories (Uber Eats au départ)
+      const proposes = [...new Set([...tousLesTags(), ...mesTags, ...categories()])];   // + les catégories (liste courte au départ)
       puces.replaceChildren(...proposes.map((t) => el("button", { type: "button", textContent: t, className: mesTags.includes(t) ? "on" : "",
         onclick: () => { mesTags = mesTags.includes(t) ? mesTags.filter((x) => x !== t) : [...mesTags, t]; dessinerTags(); } })));
     };
@@ -1146,12 +1099,12 @@ function ouvrirFiche(cle, item) {
   const contenu = [entete];
   if (item?.poster) contenu.push(el("button", { type: "button", className: "voir-affiche", onclick: () => agrandir(item) },
     el("img", { src: item.poster, alt: "" }), el("span", {}, el("b", { textContent: "Voir l'affiche en grand" }),
-      el("small", { textContent: item.tmdbId ? "et où le regarder" : item.rawgId ? "et le lien Steam" : "" }))));
+      el("small", { textContent: item.tmdbId ? "et où le regarder" : "" }))));
   contenu.push(...champs);
   if (r.tmdb && item && !item.tmdbId) contenu.push(el("div", { className: "groupe" }, "Où le regarder", lienJustWatch(item.titre)));
   if (pourRestos && item) contenu.push(el("div", { className: "groupe" }, "Y aller", el("a", { href: lieux.lienCarte(item), target: "_blank", rel: "noopener",
     className: "lien-tmdb", textContent: "📍 Ouvrir dans Google Maps ›" })));
-  for (const bloc of [blocSerie, blocIcone, blocJeu, blocTags, blocVu, blocNote, blocSaga]) if (bloc) contenu.push(bloc);
+  for (const bloc of [blocSerie, blocIcone, blocTags, blocVu, blocNote, blocSaga]) if (bloc) contenu.push(bloc);
   contenu.push(el("div", { className: "actions" },
     el("button", { type: "button", textContent: "Annuler", onclick: fermerFiche }),
     el("button", { className: "principal", textContent: item ? "Enregistrer" : "Ajouter" })));
@@ -1168,10 +1121,7 @@ function ouvrirFiche(cle, item) {
     const valeurs = Object.fromEntries(Object.entries(saisies).map(([k, s]) => [k, k === "titre" ? tmdb.nettoyer(s.value) : s.value.trim()]));
     if (!valeurs.titre) return toast("Il faut un titre.");
     if (choixTmdb && tmdb.nettoyer(choixTmdb.titre) === valeurs.titre) {
-      if (pourJeux) {
-        const { rawgId, poster, annee, plateformes, steam } = choixTmdb;
-        Object.assign(valeurs, { rawgId, poster, annee, plateformes, steam: steam || "" });
-      } else if (pourRestos) {
+      if (pourRestos) {
         const { lat, lon, osm } = choixTmdb;
         Object.assign(valeurs, { lat, lon, osm });
       } else {
@@ -1181,19 +1131,14 @@ function ouvrirFiche(cle, item) {
     }
     const serie = caseSerie ? caseSerie.checked : undefined;
     // « Rangée dans Séries » : toucher le message emmène à l'endroit où elle a été rangée.
-    const anime = !serie && (cle === "anim" || (valeurs.genres || item?.genres || []).includes("Animation"));
-    const ou = serie ? "series" : anime ? "anim" : "films";
-    if (serie !== undefined && ou !== cle) { const t = valeurs.titre; toast({ series: "Rangée dans Séries 📺", anim: "Rangé dans Animation 🧸", films: "Rangé dans Films 🎬" }[ou], () => allerA(ou, t)); }
+    const ou = serie ? "series" : "films";
+    if (serie !== undefined && ou !== cle) { const t = valeurs.titre; toast(serie ? "Rangée dans Séries 📺" : "Rangé dans Films 🎬", () => allerA(ou, t)); }
     const sagaChoisie = choixSaga && !serie ? choixSaga.lire() : undefined;
     if (item) {
       // Seuls les champs modifiés sont envoyés, pour ne pas écraser ceux de l'autre.
       const changes = Object.fromEntries(Object.entries(valeurs).filter(([k, v]) => (Array.isArray(v) ? JSON.stringify(v) !== JSON.stringify(item[k] || []) : v !== (item[k] || ""))));
       const nouvelleNote = note !== ancienneNote ? note : undefined;
       if (cle === "restos" && JSON.stringify(mesTags) !== JSON.stringify(item.tags || [])) changes.tags = mesTags;
-      if (jeu) {
-        if (mode !== (item.mode || "")) changes.mode = mode;
-        if (JSON.stringify(avec) !== JSON.stringify(item.avec || [])) changes.avec = avec;
-      }
       if (serie !== undefined && serie !== estSerie(item)) changes.serie = serie;
       if (changes.tmdbId && item.saga !== undefined) { changes.saga = store.effacer(); sagasDemandees.delete(item.id); } // autre film TMDB : on recherchera sa saga
       if (sagaChoisie !== undefined && JSON.stringify(sagaChoisie) !== JSON.stringify(item.saga ?? null)) changes.saga = sagaChoisie;
@@ -1207,9 +1152,7 @@ function ouvrirFiche(cle, item) {
       const doc = { ...valeurs, cree: Date.now() };
       if (r.notes) doc.ratings = note && vu ? { [moi.uid]: note } : {};
       if (cle === "restos") doc.tags = mesTags;
-      if (jeu) { doc.mode = mode; doc.avec = avec; }
       if (serie !== undefined) doc.serie = serie;
-      if (cle === "anim" && !serie) doc.animation = true;
       if (sagaChoisie !== undefined) doc.saga = sagaChoisie;
       if (r.aVu) { doc.vu = vu; doc.envie = envie ? { [moi.uid]: envie } : {}; }
       if (r.coche) doc.fait = false;
@@ -1253,6 +1196,7 @@ function ouvrirProfil() {
     } }, el("i", { style: `background:linear-gradient(135deg,${t.a},${t.b})` }), `${t.emoji} ${t.nom}`)));
   dessinerThemes();
   const annuler = () => { coeur.appliquerTheme(avant); fermerFiche(); };
+  const nouvelles = itemsDe("appli").some((i) => estNouveau("appli", i));
   const contenu = [
     // Le titre prend le focus à l'ouverture : le clavier ne s'ouvre pas tout seul.
     el("div", { className: "tete-profil", tabIndex: -1, autofocus: true }, grand,
@@ -1260,6 +1204,11 @@ function ouvrirProfil() {
     boutonsPhoto, fichier,
     el("label", {}, "Mon prénom", nom),
     el("div", { className: "groupe" }, "Mon thème", pastilles),
+    el("button", { type: "button", className: "lien-idees", onclick: () => {
+      annuler(); marquerVu(onglet); cadeaux.fermerPersonne();
+      if (onglet !== "appli") avantIdees = onglet;
+      onglet = "appli"; scrollTo(0, 0); afficher(true);
+    } }, el("span", { textContent: "💡 Idées pour l'app" }), nouvelles ? el("span", { className: "nouveau", textContent: "nouveau" }) : el("span", { className: "compte", textContent: itemsDe("appli").length }), "›"),
     el("div", { className: "actions" },
       el("button", { type: "button", textContent: "Annuler", onclick: annuler }),
       el("button", { className: "principal", textContent: "Enregistrer" })),
@@ -1303,8 +1252,6 @@ function demarrer(utilisateur) {
   const fusion = () => { const m = new Map([...partagees, ...miennes].map((i) => [i.id, i])); cadeaux.setIdees([...m.values()]); afficher(); };
   ecoutes.push(store.ecouterSi("idees", "secret", false, (l) => { partagees = l; fusion(); }, erreurCadeaux));
   ecoutes.push(store.ecouterSi("idees", "auteur", moi.uid, (l) => { miennes = l; fusion(); }, erreurCadeaux));
-  const erreurJeux = (e) => toast(e.code === "permission-denied"
-    ? "Jeux : il faut publier les nouvelles règles Firestore (voir le guide d'installation)." : "Erreur : " + e.code);
   // Le ménage est rangé dans "reglages" (voir menage.js) : on n'y prend que ses documents.
   const suivre = (col, cb, err) => (col === "menage" ? store.ecouterSi("reglages", "type", "menage", cb, err) : store.ecouter(col, cb, err));
   const collections = new Set(Object.keys(RUBRIQUES).filter((k) => !RUBRIQUES[k].special).map(colDe));
@@ -1313,7 +1260,7 @@ function demarrer(utilisateur) {
       const premier = !donnees[col];
       donnees[col] = items;
       afficher(premier && colDe(onglet) === col);
-    }, col === "jeux" ? erreurJeux : erreur));
+    }, erreur));
   ecoutes.push(store.ecouter("membres", (l) => {
     membres = Object.fromEntries(l.filter((m) => m.nom).map((m) => [m.id, m.nom]));
     themes = Object.fromEntries(l.filter((m) => m.theme).map((m) => [m.id, m.theme]));
@@ -1327,7 +1274,7 @@ function demarrer(utilisateur) {
     afficher(); redessinerCourses?.();
   }, () => {}));
   ecoutes.push(store.ecouterDoc("reglages", "sorties", (d) => { sorties.setReglages(d); afficher(); }, () => {}));
-  ecoutes.push(store.ecouterDoc("reglages", "categories", (d) => { listeCategories = Array.isArray(d.liste) ? d.liste : null; afficher(); redessinerCategories?.(); }, () => {}));
+  ecoutes.push(store.ecouterDoc("reglages", "categories", (d) => { listeCategories = lireCategories(d); afficher(); redessinerCategories?.(); }, () => {}));
   chargerVisites();
   montrer("app");
   afficher();
@@ -1385,7 +1332,7 @@ menage.init({ el, avatar, prenom, couleur, dateCourte, simplifier, toast, ecrire
   estNouveau: (i) => estNouveau("menage", i),
 });
 
-noter.init({ el, avatar, prenom, ecrire, estVu, moi: () => moi });
+noter.init({ el, avatar, prenom, ecrire, estVu, genresDe, moi: () => moi });
 
 cadeaux.init({
   el, dessin, avatar, prenom, toast, ecrire, demander, ouvrirFeuille, fermerFiche, agrandir, DESSIN_CADEAU,
