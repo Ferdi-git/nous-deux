@@ -7,6 +7,7 @@ import * as repas from "./repas.js";
 import * as sorties from "./sorties.js";
 import * as menage from "./menage.js";
 import * as noter from "./noter.js";
+import * as humeur from "./humeur.js";
 
 // Petits dessins (icônes des onglets et des rubriques vides). Ce sont des textes fixes, écrits ici.
 const ICONES = {
@@ -211,6 +212,7 @@ function toast(message, action) {
 const ecrire = (promesse) => promesse.catch((e) => toast("Échec de l'enregistrement : " + (e.code || e.message)));
 
 const prenom = (uid) => membres[uid] || (uid === moi.uid ? "Moi" : "L'autre");
+const autreUid = () => Object.keys(membres).find((u) => u !== moi.uid) || null;
 const initiale = (uid) => prenom(uid).charAt(0).toUpperCase();
 // Une couleur fixe par personne : bleu pour l'un, rose pour l'autre.
 function couleur(uid) {
@@ -486,6 +488,15 @@ function afficher(animer = false) {
   const idees = onglet !== "appli" && itemsDe("appli").some((i) => estNouveau("appli", i));   // une idée de l'autre pas encore lue
   profil.ariaLabel = "Profil" + (idees ? " (nouvelle idée pour l'app)" : "");
   if (idees) profil.append(el("i", { className: "point" }));
+  profil.append(humeur.bulle(moi.uid, "+"));
+  // La photo de l'autre, avec son humeur du jour. Touche-la pour donner la tienne.
+  const autre = autreUid(), btnHumeur = $("#btn-humeur");
+  if (autre) {
+    visage(btnHumeur, autre);
+    btnHumeur.append(humeur.bulle(autre) || "");
+    btnHumeur.ariaLabel = `Humeur du jour (${prenom(autre)} : ${humeur.texte(autre) || "pas encore dit"})`;
+  }
+  btnHumeur.hidden = !autre || !!(r.special && cadeaux.personneOuverte());
   // Barre du bas : un bouton par rubrique, sauf les groupes (Carnet, Écrans) qui n'en ont qu'un.
   const monGroupe = groupeDe(onglet);
   if (monGroupe) dernier[monGroupe] = onglet;
@@ -1202,6 +1213,8 @@ function ouvrirProfil() {
     el("div", { className: "tete-profil", tabIndex: -1, autofocus: true }, grand,
       el("div", {}, el("h3", { textContent: prenom(moi.uid) }), el("span", { className: "sous", textContent: moi.email || "" }))),
     boutonsPhoto, fichier,
+    el("button", { type: "button", className: "lien-idees", onclick: () => { annuler(); humeur.ouvrir(); } },
+      el("span", { textContent: "Mon humeur du jour" }), el("span", { textContent: humeur.texte(moi.uid) || "À choisir" }), "›"),
     el("label", {}, "Mon prénom", nom),
     el("div", { className: "groupe" }, "Mon thème", pastilles),
     el("button", { type: "button", className: "lien-idees", onclick: () => {
@@ -1236,7 +1249,7 @@ function montrer(id) {
 
 function demarrer(utilisateur) {
   ecoutes.forEach((stop) => stop());
-  ecoutes = []; donnees = {}; membres = {}; themes = {}; photos = {}; recherche = {}; sagasOuvertes = new Set();
+  ecoutes = []; donnees = {}; membres = {}; themes = {}; photos = {}; humeur.setMembres([]); recherche = {}; sagasOuvertes = new Set();
   repas.arreter(); onglet = "notes";
   cadeaux.setPersonnes([]); cadeaux.setIdees([]); cadeaux.fermerPersonne();
   moi = utilisateur;
@@ -1265,6 +1278,7 @@ function demarrer(utilisateur) {
     membres = Object.fromEntries(l.filter((m) => m.nom).map((m) => [m.id, m.nom]));
     themes = Object.fromEntries(l.filter((m) => m.theme).map((m) => [m.id, m.theme]));
     photos = Object.fromEntries(l.filter((m) => estPhoto(m.photo)).map((m) => [m.id, m.photo]));
+    humeur.setMembres(l);
     if (themes[moi.uid]) localStorage.setItem("nous2-mon-theme", themes[moi.uid]);
     afficher();
   }, erreur));
@@ -1288,7 +1302,7 @@ $("#btn-modifier").onclick = () => cadeaux.modifierPersonne();
 
 repas.init({ el, avatar, prenom, toast, ecrire, ouvrirFeuille, fermerFiche, jourParis: coeur.jourParis,
   moi: () => moi,
-  autreUid: () => Object.keys(membres).find((u) => u !== moi.uid) || null,
+  autreUid,
   tags: () => categories(),
   restosAvecTag: (t) => (donnees.restos || []).filter((r) => (r.tags || []).includes(t)).map((r) => r.titre),
   rafraichir: () => { if (moi) afficher(); },
@@ -1332,6 +1346,11 @@ menage.init({ el, avatar, prenom, couleur, dateCourte, simplifier, toast, ecrire
   estNouveau: (i) => estNouveau("menage", i),
 });
 
+humeur.init({ el, avatar, prenom, ecrire, ouvrirFeuille, fermerFiche, autreUid, jourParis: coeur.jourParis,
+  moi: () => moi,
+  rafraichir: () => { if (moi) afficher(); },
+});
+
 noter.init({ el, avatar, prenom, ecrire, estVu, genresDe, moi: () => moi });
 
 cadeaux.init({
@@ -1341,6 +1360,7 @@ cadeaux.init({
   rafraichir: (animer) => afficher(animer),
 });
 $("#btn-profil").onclick = ouvrirProfil;
+$("#btn-humeur").onclick = humeur.ouvrir;
 
 $("#connexion").onsubmit = async (e) => {
   e.preventDefault();
