@@ -8,6 +8,7 @@ import * as sorties from "./sorties.js";
 import * as menage from "./menage.js";
 import * as noter from "./noter.js";
 import * as photojour from "./photojour.js";
+import * as appareil from "./appareil.js";
 import * as notifs from "./notifs.js";
 import * as humeur from "./humeur.js";
 import * as annee from "./annee.js";
@@ -1367,6 +1368,7 @@ menage.init({ el, avatar, prenom, couleur, dateCourte, simplifier, toast, ecrire
   titre: (uid) => titres[uid],
 });
 
+appareil.init({ el });
 photojour.init({ el, avatar, prenom, toast, ecrire, demander, ouvrirFeuille, fermerFiche, ouvrirGrand, estPhoto, jourParis: coeur.jourParis,
   fermerGrand: () => grand.close(),
   moi: () => moi,

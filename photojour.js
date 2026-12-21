@@ -5,6 +5,7 @@
 // le serveur mais ne sont pas téléchargées (voir « ancienne » dans store.js).
 import * as store from "./store.js";
 import { compresser } from "./cadeaux.js";
+import * as appareil from "./appareil.js";
 
 let c = null;
 let jour = null, stop = null;
@@ -81,18 +82,23 @@ async function retirer(p) {
     c.ecrire(store.supprimer("reglages", p.id));
 }
 
-// Choisir une photo (appareil photo ou galerie, le téléphone propose les deux), la regarder, puis l'envoyer.
+// Prendre une photo dans l'app (ou en choisir une dans la galerie), la regarder, puis l'envoyer.
 const fichier = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", className: "cache-fichier", tabIndex: -1, ariaLabel: "Photo du jour" });
 document.body.append(fichier);
-const choisir = () => { enChoix = true; fichier.click(); };
+const galerie = () => { enChoix = true; fichier.click(); };
+const choisir = () => (navigator.mediaDevices?.getUserMedia ? appareil.ouvrir({ surPhoto: proposer, surGalerie: galerie }) : galerie());
 fichier.oncancel = () => { enChoix = false; };
-fichier.onchange = async () => {
+fichier.onchange = () => {
   const f = fichier.files?.[0];
   fichier.value = "";
+  if (f) proposer(f); else enChoix = false;
+};
+async function proposer(source) {
   let image = "";
-  try { if (f) image = await compresser(f); } catch {}
+  enChoix = true;
+  try { image = await compresser(source); } catch {}
   enChoix = false;
-  if (!f || !c.moi()) return;
+  if (!c.moi()) return;
   if (!c.estPhoto(image)) return c.toast("Impossible de lire cette photo. Essaie avec une autre.");
   const { el } = c;
   c.fermerGrand();
@@ -109,7 +115,7 @@ fichier.onchange = async () => {
     c.fermerFiche();
     c.toast("Photo envoyée ♥");
   });
-};
+}
 
 // Les deux photos du jour côte à côte, en haut du Carnet.
 export function bloc() {
