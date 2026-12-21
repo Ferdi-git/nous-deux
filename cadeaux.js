@@ -1,5 +1,5 @@
 // Onglet Cadeaux : des personnes, et pour chacune une liste d'idées.
-// Collections Firestore : "personnes" et "idees" (voir firestore.rules).
+// Collections "personnes" et "idees" (règles d'accès : dossier supabase/).
 import * as store from "./store.js";
 
 let c = null;            // outils fournis par app.js (el, avatar, ouvrirFeuille…)
@@ -12,7 +12,7 @@ let tri = localStorage.getItem("nous2-tri-cadeaux") || "envie";
 let toutVoir = localStorage.getItem("nous2-cadeaux-tout") === "1";   // montrer aussi les idées rangées dans les tableaux
 const TRIS = [["envie", "♥ Envie"], ["prix+", "Prix ↑"], ["prix-", "Prix ↓"], ["az", "A → Z"]];
 const MAX_PHOTOS = 15;
-const BUDGET_PHOTOS = 850000;   // en caractères, pour toutes les photos d'une idée (une fiche Firestore = 1 Mo max)
+const BUDGET_PHOTOS = 850000;   // en caractères, pour toutes les photos d'une idée (pour que les fiches restent légères)
 
 export const init = (outils) => { c = outils; };
 export const setPersonnes = (l) => { personnes = l; };
@@ -363,7 +363,7 @@ function ficheIdee(i, pers) {
     el("button", { type: "button", textContent: "♥", className: n <= envie ? "on" : "", ariaLabel: `Envie ${n} sur 3`, onclick: (e) => { e.preventDefault(); envie = envie === n ? 0 : n; dessinerC(); } })));
   dessinerC();
 
-  // Photos (15 au plus) : réduites sur le téléphone puis gardées dans Firestore, sans Firebase Storage (payant).
+  // Photos (15 au plus) : réduites sur le téléphone puis gardées dans la fiche de l'idée.
   // Plus il y a de photos, plus chacune est réduite, pour que l'idée tienne dans 1 Mo.
   let photos = [...(i?.photos || [])];
   let enCours = 0;
@@ -442,7 +442,7 @@ function ficheIdee(i, pers) {
   });
 }
 
-// Réduit une photo (JPEG) pour qu'elle tienne dans Firestore (max ~1 Mo par fiche).
+// Réduit une photo (JPEG) pour que la fiche reste légère (~1 Mo au plus).
 // source : un fichier, ou une photo déjà gardée (qu'on réduit encore quand il y en a beaucoup).
 async function compresser(source, max = 250000) {
   max = Math.min(250000, Math.floor(max));

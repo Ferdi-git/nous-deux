@@ -22,7 +22,7 @@ export function suivre() {
   stop?.();
   jour = j; doc = {};
   stop = store.ecouterDoc("repas", jour, (d) => { doc = d; c.rafraichir(); dessiner(); },
-    (e) => c.toast("Notes d'envie : " + (e.code === "permission-denied" ? "il faut publier les nouvelles règles Firestore." : e.code)));
+    (e) => c.toast("Notes d'envie : " + e.code));
 }
 export function arreter() { stop?.(); stop = null; jour = null; doc = {}; }
 
