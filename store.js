@@ -218,11 +218,10 @@ async function synchroniser() {
   try {
     if (!uid) return;
     const serveur = new Map();
-    for (let de = 0; ; ) {
+    for (let de = 0; ; de += 1000) {             // 1000 lignes : le maximum que le serveur donne d'un coup
       const l = await lire(sb.from("documents").select("col, id, version").order("col").order("id").range(de, de + 999));
       for (const f of l) if (!ancienne(f.col, f.id)) serveur.set(cleDe(f.col, f.id), f);
-      if (!l.length) break;
-      de += l.length;
+      if (l.length < 1000) break;
     }
     for (const f of [...fiches.values()]) if (!serveur.has(f.cle) && !touchees.has(f.cle)) oublier(f.col, f.id);
     const parCol = {};
@@ -242,8 +241,8 @@ async function synchroniser() {
     else for (const x of ecoutes) x.erreur?.(e);
   } finally {
     enCours = false;
+    if (moi?.uid === uid && moi && !charge) { charge = true; prevenir("*"); }
     if (encore) synchroniser();
-    else if (moi && !charge) { charge = true; prevenir("*"); }
   }
 }
 
