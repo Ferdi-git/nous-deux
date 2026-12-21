@@ -1,6 +1,6 @@
 // Humeur du jour : un emoji à côté de la photo de profil, qui s'efface tout seul à minuit (heure de Paris).
-// Rangée dans la fiche de chacun, membres/{uid}.humeur = { emoji: "🥰", jour: "AAAA-MM-JJ" } : les règles Firestore
-// actuelles suffisent (chacun n'écrit que dans SA fiche, l'autre la lit).
+// Rangée dans la fiche de chacun, membres/{uid}.humeur = { emoji: "🥰", jour: "AAAA-MM-JJ" } :
+// chacun n'écrit que dans SA fiche, l'autre la lit.
 import * as store from "./store.js";
 
 let c = null;            // outils fournis par app.js

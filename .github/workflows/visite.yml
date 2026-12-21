@@ -1,0 +1,23 @@
+# Une petite visite par jour : un projet Supabase gratuit se met en pause après une semaine sans activité.
+name: Visite quotidienne
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  visite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Visiter la base
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 30 \
+            -X POST "https://hnjrhlxzijhdilonhplb.supabase.co/rest/v1/rpc/visite" \
+            -H "apikey: sb_publishable__xjL5uGsGcXXVWJu9x72_w_0iVpWDnc"
+      # GitHub arrête les tâches planifiées après 60 jours sans changement dans le dépôt : on repart pour 60 jours.
+      - name: Rester activée
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/visite.yml/enable"
