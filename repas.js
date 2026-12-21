@@ -3,9 +3,10 @@
 // 0 = veto (la cuisine est éliminée). Sans note = 1 (bof). Égalité en tête : chacun classe les ex æquo.
 import * as store from "./store.js";
 
-// Catégories courantes d'Uber Eats. Ce sont aussi les tags proposés pour les restos.
-export const CUISINES = ["burgers", "pizza", "kebab", "tacos", "sushi", "japonais", "chinois", "thaï", "vietnamien", "coréen",
-  "indien", "libanais", "mexicain", "italien", "poulet frit", "poke", "salades", "sandwichs", "fast-food", "brunch", "desserts", "boulangerie"];
+// Cuisines proposées au départ dans le vote et comme tags des restos. Ceux déjà utilisés par un resto s'y ajoutent toujours.
+export const CUISINES = ["burgers", "pizza", "italien", "sushi", "chinois", "thaï", "indien", "kebab", "tacos", "poulet frit"];
+// Proposées avant (la liste en avait 22) : cachées, sauf si un resto les utilise ou si on les rajoute à la main.
+export const ANCIENNES = ["japonais", "vietnamien", "coréen", "libanais", "mexicain", "poke", "salades", "sandwichs", "fast-food", "brunch", "desserts", "boulangerie"];
 const LIBELLES = ["non", "bof", "oui", "trop"];
 
 let c = null;

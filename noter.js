@@ -1,6 +1,6 @@
 // Noter à la chaîne, façon Tinder : une pile de cartes avec tout ce que je n'ai pas encore noté.
 // On glisse la carte (le côté et la distance choisissent la note) ou on touche les étoiles.
-// Film, série ou jeu pas encore vu : les étoiles disent l'envie, comme dans sa fiche.
+// Film ou série pas encore vu : les étoiles disent l'envie, comme dans sa fiche.
 import * as store from "./store.js";
 import { GRANDE } from "./tmdb.js";
 
@@ -18,7 +18,7 @@ const MOTS = { 1: "Pas du tout", 2: "Bof", 3: "Correct", 4: "J'aime", 5: "J'ador
 const ENVIES = { 1: "Aucune envie", 2: "Bof", 3: "Pourquoi pas", 4: "J'ai envie", 5: "Trop envie" };
 
 // r : la rubrique ; col : sa collection ; ids : ce qu'il reste à noter, dans l'ordre.
-export function ouvrir({ r, col, ids, trouver, jeu }) {
+export function ouvrir({ r, col, ids, trouver }) {
   const { el } = c, moi = c.moi().uid;
   const total = ids.length;
   let n = 0, notes = 0, dejaVu = false, occupe = false;
@@ -68,7 +68,7 @@ export function ouvrir({ r, col, ids, trouver, jeu }) {
     const envie = r.aVu && !c.estVu(item) && !dejaVu;
     const image = GRANDE(item.poster);
     const autre = Object.keys((envie ? item.envie : item.ratings) || {}).find((u) => u !== moi && ((envie ? item.envie : item.ratings)[u]));
-    const infos = [item.details || item.annee, ...(item.genres || item.tags || []).slice(0, 3)].filter(Boolean).join(" · ");
+    const infos = [item.details || item.annee, ...(item.genres ? c.genresDe(item) : item.tags || []).slice(0, 3)].filter(Boolean).join(" · ");
     const carte = el("div", { className: "carte-noter" + (dessus ? " dessus" : ""), ariaHidden: String(!dessus) },
       el("div", { className: "image-noter" }, image ? el("img", { src: image, alt: "", draggable: false }) : el("span", { textContent: item.emoji || item.titre.charAt(0).toUpperCase() })),
       el("div", { className: "texte-noter" }, el("h3", { textContent: item.titre }), infos ? el("p", { textContent: infos }) : null,
@@ -129,11 +129,11 @@ export function ouvrir({ r, col, ids, trouver, jeu }) {
       el("button", { type: "button", textContent: "★", className: "eteinte", ariaLabel: `${k} étoile${k > 1 ? "s" : ""}`,
         onclick: () => { if (occupe) return; allumer(k); donner(item, k, (k - 3) * 60, k === 3 ? -100 : -20); } })));
     const bas = el("div", { className: "bas-noter" },
-      r.aVu && !c.estVu(item) ? el("button", { type: "button", className: dejaVu ? "on" : "", ariaPressed: String(dejaVu), textContent: jeu ? "🎮 Déjà joué" : "👀 Déjà vu",
+      r.aVu && !c.estVu(item) ? el("button", { type: "button", className: dejaVu ? "on" : "", ariaPressed: String(dejaVu), textContent: "👀 Déjà vu",
         onclick: () => { if (!occupe) { dejaVu = !dejaVu; dessiner(); } } }) : null,
       el("button", { type: "button", textContent: r.aVu ? "Passer ›" : "Pas testé, passer ›", onclick: () => donner(item, 0, 0, 1) }));
     boite.firstElementChild.replaceChildren(haut, pile,
-      el("p", { className: "consigne", textContent: envie ? (jeu ? "Ton envie d'y jouer" : "Ton envie de le voir") : "Ta note" }), choix,
+      el("p", { className: "consigne", textContent: envie ? "Ton envie de le voir" : "Ta note" }), choix,
       el("p", { className: "aide-noter", textContent: "Glisse à droite si tu aimes, à gauche sinon, en haut pour 3 ★. Plus loin = plus fort." }), bas);
   }
   dessiner();

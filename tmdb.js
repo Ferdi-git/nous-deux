@@ -34,6 +34,15 @@ const GENRES = { 28: "Action", 12: "Aventure", 16: "Animation", 35: "Comédie", 
   10759: "Action", 10762: "Enfants", 10763: "Info", 10764: "Téléréalité", 10765: "Science-fiction", 10766: "Feuilleton", 10767: "Talk-show", 10768: "Guerre" };
 const nomsGenres = (ids) => [...new Set((ids || []).map((g) => GENRES[g?.id ?? g]).filter(Boolean))].slice(0, 3);
 
+// L'app n'affiche que 6 catégories. Les genres précis de TMDB restent enregistrés avec chaque film.
+export const CATEGORIES = ["Drôle", "Action", "Frissons", "Émotion", "Animation", "Docu"];
+const VERS_CATEGORIE = { "Comédie": "Drôle", "Téléréalité": "Drôle", "Talk-show": "Drôle",
+  "Action": "Action", "Aventure": "Action", "Science-fiction": "Action", "Fantastique": "Action", "Guerre": "Action", "Western": "Action",
+  "Horreur": "Frissons", "Thriller": "Frissons", "Crime": "Frissons", "Mystère": "Frissons",
+  "Drame": "Émotion", "Romance": "Émotion", "Familial": "Émotion", "Histoire": "Émotion", "Musique": "Émotion", "Feuilleton": "Émotion", "Enfants": "Émotion", "Téléfilm": "Émotion",
+  "Animation": "Animation", "Documentaire": "Docu", "Info": "Docu" };
+export const enCategories = (genres) => [...new Set((genres || []).map((g) => VERS_CATEGORIE[g]).filter(Boolean))];
+
 const versFiche = (r) => ({
   tmdbId: r.id,
   tmdbType: r.media_type,
