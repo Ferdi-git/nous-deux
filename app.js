@@ -8,6 +8,7 @@ import * as sorties from "./sorties.js";
 import * as menage from "./menage.js";
 import * as noter from "./noter.js";
 import * as humeur from "./humeur.js";
+import * as annee from "./annee.js";
 
 // Petits dessins (icônes des onglets et des rubriques vides). Ce sont des textes fixes, écrits ici.
 const ICONES = {
@@ -297,7 +298,7 @@ function carteSansBadge(col, item, index) {
     caseACocher.innerHTML = COCHE;
     caseACocher.onclick = () => {
       if (!item.fait) { coeurs(caseACocher); caseACocher.classList.add("pop"); }
-      ecrire(store.modifier(colDe(col), item.id, { fait: !item.fait }));
+      ecrire(store.modifier(colDe(col), item.id, item.fait ? { fait: false } : { fait: true, vuLe: Date.now() }));
     };
     return el("div", { className: "carte ligne" + (item.fait ? " fait" : "") },
       caseACocher, el("button", { type: "button", className: "titre", textContent: item.titre, onclick: ouvrir }));
@@ -360,7 +361,7 @@ function carteSansBadge(col, item, index) {
     vu.onclick = (e) => {
       e.stopPropagation();
       coeurs(vu);
-      ecrire(store.modifier(colDe(col), item.id, { vu: true }));
+      ecrire(store.modifier(colDe(col), item.id, { vu: true, vuLe: Date.now() }));
       toast("Vu ! Touche la carte pour lui mettre ta note.");
     };
     c.append(vu);
@@ -644,6 +645,10 @@ function afficher(animer = false) {
   const cartes = onglet === "films" && !cherche && !pasNote[onglet] && !genreChoisi[onglet] ? avecSagas(visibles, comparer) : visibles.map((i, n) => carte(onglet, i, n));
   // Restos : bouton « Ce soir, on mange quoi ? » (notes d'envie) en haut de la liste.
   const enTete = [];
+  // Fin d'année : le bilan, en haut du Carnet.
+  const anBilan = onglet === "notes" ? annee.duMoment() : null;
+  if (anBilan) enTete.push(el("button", { type: "button", className: "bouton-annee", onclick: () => annee.ouvrir(anBilan) }, el("span", { textContent: "✨" }),
+    el("span", {}, el("b", { textContent: `Votre année ${anBilan}` }), el("small", { textContent: "Vos restos, vos films, et qui a fait le ménage" }))));
   if (onglet === "appli" && items.length) enTete.push(el("p", { className: "bandeau-claude", textContent: "✅ Claude voit chaque idée. Il suffit de lui demander « quoi de neuf dans les idées ? »" }));
   if (onglet === "plats" && items.length) {
     const choisis = items.filter((i) => i.semaine);
@@ -1157,6 +1162,8 @@ function ouvrirFiche(cle, item) {
         if (vu !== estVu(item)) changes.vu = vu;
         if (envie !== ancienneEnvie) changes[`envie.${moi.uid}`] = envie;
       }
+      // Vu ou testé pour la première fois : la date sert au bilan de l'année.
+      if (r.notes && !estVu(item) && (r.aVu ? vu : note)) changes.vuLe = Date.now();
       if (Object.keys(changes).length || nouvelleNote !== undefined)
         ecrire(store.modifier(col, item.id, changes, moi.uid, nouvelleNote));
     } else {
@@ -1222,6 +1229,8 @@ function ouvrirProfil() {
       if (onglet !== "appli") avantIdees = onglet;
       onglet = "appli"; scrollTo(0, 0); afficher(true);
     } }, el("span", { textContent: "💡 Idées pour l'app" }), nouvelles ? el("span", { className: "nouveau", textContent: "nouveau" }) : el("span", { className: "compte", textContent: itemsDe("appli").length }), "›"),
+    ...annee.annees().slice(0, 3).map((an) => el("button", { type: "button", className: "lien-idees", onclick: () => { annuler(); annee.ouvrir(an); } },
+      el("span", { textContent: `✨ Votre année ${an}` }), "›")),
     el("div", { className: "actions" },
       el("button", { type: "button", textContent: "Annuler", onclick: annuler }),
       el("button", { className: "principal", textContent: "Enregistrer" })),
@@ -1253,7 +1262,7 @@ function demarrer(utilisateur) {
   repas.arreter(); onglet = "notes";
   cadeaux.setPersonnes([]); cadeaux.setIdees([]); cadeaux.fermerPersonne();
   moi = utilisateur;
-  fiche.close(); $("#noter").close();
+  fiche.close(); $("#noter").close(); annee.fermer();
   if (!moi) return montrer("connexion");
   const erreur = (e) => toast(e.code === "permission-denied"
     ? "Accès refusé : vérifie les UID dans les règles Firestore." : "Erreur : " + e.code);
@@ -1349,6 +1358,11 @@ menage.init({ el, avatar, prenom, couleur, dateCourte, simplifier, toast, ecrire
 humeur.init({ el, avatar, prenom, ecrire, ouvrirFeuille, fermerFiche, autreUid, jourParis: coeur.jourParis,
   moi: () => moi,
   rafraichir: () => { if (moi) afficher(); },
+});
+
+annee.init({ el, avatar, prenom, etoiles, estVu, genresDe, aujourdhui: coeur.jourParis,
+  personnes: () => [...new Set([moi.uid, ...Object.keys(membres)])].sort(),
+  donnees: () => Object.fromEntries(["restos", "plats", "films", "series", "sorties", "envies", "menage"].map((cle) => [cle, itemsDe(cle)])),
 });
 
 noter.init({ el, avatar, prenom, ecrire, estVu, genresDe, moi: () => moi });
