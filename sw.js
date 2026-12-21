@@ -1,5 +1,5 @@
 // Garde l'app disponible hors ligne. Réseau d'abord, pour recevoir les mises à jour.
-const CACHE = "nous2-v39";
+const CACHE = "nous2-v40";
 const SDK = "https://www.gstatic.com/firebasejs/13.5.0";
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "cadeaux.js", "tmdb.js", "rawg.js", "lieux.js", "sorties.js", "menage.js", "coeur.js", "repas.js", "store.js", "firebase-config.js",
   "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",

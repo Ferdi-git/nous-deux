@@ -224,7 +224,35 @@ function couleur(uid) {
   const tous = [...new Set([moi.uid, ...Object.keys(membres)])].sort();
   return ["#5b7cfa", "#d6456f", "#2f9e6b"][Math.max(0, tous.indexOf(uid)) % 3];
 }
-const avatar = (uid) => el("i", { className: "avatar", textContent: initiale(uid), title: prenom(uid), style: `background:${couleur(uid)}` });
+// Remplit un rond avec la photo de profil (entourée de la couleur de la personne), ou son initiale sans photo.
+let photos = {};         // { uid: photo de profil, "data:image/jpeg…" }
+const estPhoto = (p) => typeof p === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
+function visage(rond, uid, photo = photos[uid]) {
+  rond.textContent = photo ? "" : initiale(uid);
+  rond.style.background = photo ? `url("${photo}") center / cover` : couleur(uid);
+  rond.style.outline = photo ? `2px solid ${couleur(uid)}` : "";
+  return rond;
+}
+const avatar = (uid) => visage(el("i", { className: "avatar", title: prenom(uid) }), uid);
+// Photo de profil : le carré du milieu, réduit à 192 px (quelques Ko), gardé dans la fiche du membre.
+function photoCarree(fichier) {
+  return new Promise((ok, rate) => {
+    const url = URL.createObjectURL(fichier);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const cote = Math.min(img.naturalWidth, img.naturalHeight), T = 192;
+      if (!cote) return rate(new Error("image vide"));
+      const canvas = Object.assign(document.createElement("canvas"), { width: T, height: T });
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, T, T);
+      ctx.drawImage(img, (img.naturalWidth - cote) / 2, (img.naturalHeight - cote) / 2, cote, cote, 0, 0, T, T);
+      ok(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rate(new Error("image illisible")); };
+    img.src = url;
+  });
+}
 
 // Une couleur de vignette qui dépend du titre (toujours la même pour un même titre).
 const TEINTES = [["#ff9a8b", "#d6456f"], ["#f6c26b", "#c2410c"], ["#9bb5ff", "#5b7cfa"], ["#8fd3a8", "#2f9e6b"], ["#c8b6ff", "#7950f2"], ["#ffb38a", "#e8590c"]];
@@ -466,8 +494,7 @@ function afficher(animer = false) {
   const r = RUBRIQUES[onglet];
   $("#titre").textContent = r ? r.titre : "Nous deux";
   const profil = $("#btn-profil");
-  profil.textContent = initiale(moi.uid);
-  profil.style.background = couleur(moi.uid);
+  visage(profil, moi.uid);
   profil.ariaLabel = "Profil";
   // Barre du bas : un bouton par rubrique, sauf les groupes (Carnet, Écrans) qui n'en ont qu'un.
   const monGroupe = groupeDe(onglet);
@@ -1190,7 +1217,25 @@ function ouvrirProfil() {
   const avant = monTheme();
   let choisi = avant;
   const nom = el("input", { value: membres[moi.uid] || "", maxLength: 30, placeholder: "Ton prénom", autocomplete: "given-name" });
-  const grand = el("span", { className: "avatar grand", textContent: initiale(moi.uid), style: `background:${couleur(moi.uid)}` });
+  // Photo : aperçu tout de suite, envoyée seulement avec « Enregistrer ».
+  const photoAvant = photos[moi.uid] || "";
+  let photo = photoAvant;
+  const grand = el("span", { className: "avatar grand" });
+  const fichier = el("input", { type: "file", accept: "image/*", className: "cache-fichier", tabIndex: -1, ariaLabel: "Photo de profil" });
+  const boutonsPhoto = el("div", { className: "boutons-photo" });
+  const dessinerPhoto = () => {
+    visage(grand, moi.uid, photo);
+    boutonsPhoto.replaceChildren(el("button", { type: "button", textContent: photo ? "📷 Changer la photo" : "📷 Ajouter une photo", onclick: () => fichier.click() }),
+      ...(photo ? [el("button", { type: "button", textContent: "Retirer", onclick: () => { photo = ""; dessinerPhoto(); } })] : []));
+  };
+  fichier.onchange = async () => {
+    const f = fichier.files?.[0];
+    fichier.value = "";
+    if (!f) return;
+    try { photo = await photoCarree(f); dessinerPhoto(); }
+    catch { toast("Impossible de lire cette photo. Essaie avec une autre."); }
+  };
+  dessinerPhoto();
   const pastilles = el("div", { className: "themes" });
   const dessinerThemes = () => pastilles.replaceChildren(...Object.entries(coeur.THEMES).map(([cle, t]) =>
     el("button", { type: "button", className: cle === choisi ? "on" : "", ariaPressed: String(cle === choisi), onclick: () => {
@@ -1203,6 +1248,7 @@ function ouvrirProfil() {
     // Le titre prend le focus à l'ouverture : le clavier ne s'ouvre pas tout seul.
     el("div", { className: "tete-profil", tabIndex: -1, autofocus: true }, grand,
       el("div", {}, el("h3", { textContent: prenom(moi.uid) }), el("span", { className: "sous", textContent: moi.email || "" }))),
+    boutonsPhoto, fichier,
     el("label", {}, "Mon prénom", nom),
     el("div", { className: "groupe" }, "Mon thème", pastilles),
     el("div", { className: "actions" },
@@ -1218,6 +1264,7 @@ function ouvrirProfil() {
     const n = nom.value.trim().slice(0, 30);
     if (n && n !== membres[moi.uid]) champs.nom = n;
     if (choisi !== avant) { champs.theme = choisi; localStorage.setItem("nous2-mon-theme", choisi); themes[moi.uid] = choisi; }
+    if (photo !== photoAvant) { champs.photo = photo; photos[moi.uid] = photo; }
     if (Object.keys(champs).length) ecrire(store.majMembre(moi.uid, champs));
     fermerFiche();
     afficher();
@@ -1231,7 +1278,7 @@ function montrer(id) {
 
 function demarrer(utilisateur) {
   ecoutes.forEach((stop) => stop());
-  ecoutes = []; donnees = {}; membres = {}; themes = {}; recherche = {}; sagasOuvertes = new Set();
+  ecoutes = []; donnees = {}; membres = {}; themes = {}; photos = {}; recherche = {}; sagasOuvertes = new Set();
   repas.arreter(); onglet = "notes";
   cadeaux.setPersonnes([]); cadeaux.setIdees([]); cadeaux.fermerPersonne();
   moi = utilisateur;
@@ -1261,6 +1308,7 @@ function demarrer(utilisateur) {
   ecoutes.push(store.ecouter("membres", (l) => {
     membres = Object.fromEntries(l.filter((m) => m.nom).map((m) => [m.id, m.nom]));
     themes = Object.fromEntries(l.filter((m) => m.theme).map((m) => [m.id, m.theme]));
+    photos = Object.fromEntries(l.filter((m) => estPhoto(m.photo)).map((m) => [m.id, m.photo]));
     if (themes[moi.uid]) localStorage.setItem("nous2-mon-theme", themes[moi.uid]);
     afficher();
   }, erreur));
