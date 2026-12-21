@@ -596,3 +596,4 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .ligne-menage b { display: block; }
 .ligne-menage small { color: var(--doux); font-size: 13px; }
 .choix-tags.taches button { padding: 9px 12px; }
+.detail-tache:empty { display: none; }

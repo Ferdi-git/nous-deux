@@ -1,5 +1,5 @@
 // Ménage : chacun note les tâches qu'il vient de faire, et l'app compare pour que ce soit équitable.
-// Collection "menage" : un document par tâche faite { tache: "🗑️ Poubelles", qui: uid, jour: "AAAA-MM-JJ", auteur, cree }.
+// Collection "menage" : un document par tâche faite { tache: "🧹 Passer le balai", qui: uid, jour: "AAAA-MM-JJ", auteur, cree }.
 // "qui" = celui qui a fait la tâche ; "auteur" = celui qui l'a notée (ce n'est pas toujours le même).
 import * as store from "./store.js";
 import { iso, versDate } from "./sorties.js";
@@ -10,14 +10,17 @@ let combien = 20;           // lignes affichées dans l'historique
 export const init = (outils) => { c = outils; };
 
 // Pour changer les tâches proposées : modifier cette liste. Celles tapées à la main s'y ajoutent toutes seules.
-const TACHES = ["🍽️ Vaisselle", "🍳 Repas", "🧽 Cuisine", "🧹 Aspirateur", "🪣 Sol", "🪶 Poussière", "🚿 Salle de bain",
-  "🚽 Toilettes", "🧺 Lessive", "👕 Linge à plier", "🛏️ Draps", "🗑️ Poubelles", "🛒 Courses"];
+const TACHES = ["🍳 Faire à manger", "🍽️ Faire la vaisselle", "🗄️ Ranger la vaisselle", "🧽 Nettoyer la cuisine", "🚿 Nettoyer la salle de bain",
+  "🧹 Passer le balai", "🪣 Passer la serpillière", "🧺 Faire la lessive", "🛒 Faire les courses"];
+// Ce que la tâche comprend, affiché quand on la choisit.
+const DETAILS = { "🧽 Nettoyer la cuisine": "Table, plaques et murs", "🧹 Passer le balai": "Partout", "🪣 Passer la serpillière": "Partout",
+  "🧺 Faire la lessive": "Et l'étendre", "🛒 Faire les courses": "Seul(e)" };
 const PERIODES = [["semaine", "Semaine"], ["mois", "Mois"], ["tout", "En tout"]];
 const VIDES = { semaine: "Rien de noté cette semaine.", mois: "Rien de noté ce mois-ci.", tout: "Rien de noté pour l'instant." };
 
 const s = (n) => (n > 1 ? "s" : "");
 const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-// Compare deux noms de tâche sans l'emoji, les accents ni les majuscules : « vaisselle » = « 🍽️ Vaisselle ».
+// Compare deux noms de tâche sans l'emoji, les accents ni les majuscules : « passer le balai » = « 🧹 Passer le balai ».
 const cle = (t) => c.simplifier(t).replace(/^[^\p{L}\p{N}]+/u, "").trim() || t;
 
 // Les tâches proposées : la liste ci-dessus, puis celles que vous avez ajoutées.
@@ -107,11 +110,12 @@ function ouvrirTache(faite) {
   const autre = el("input", { placeholder: "Autre tâche (ex. 🪟 Vitres)", maxLength: 40, autocomplete: "off", enterKeyHint: "done", ariaLabel: "Autre tâche" });
   const proposees = propositions();
   const puces = el("div", { className: "choix-tags taches" });
-  const dessinerTaches = () => puces.replaceChildren(...proposees.map((t) => {
+  const detail = el("small", { className: "sous detail-tache" });
+  const dessinerTaches = () => { detail.textContent = DETAILS[tache] || ""; puces.replaceChildren(...proposees.map((t) => {
     const on = !!tache && cle(t) === cle(tache);
     return el("button", { type: "button", textContent: t, className: on ? "on" : "", ariaPressed: String(on),
       onclick: () => { tache = on ? "" : t; autre.value = ""; dessinerTaches(); } });
-  }));
+  })); };
   // Une tâche tapée qui existe déjà reprend le nom de la liste, pour être comptée avec les autres.
   autre.addEventListener("input", () => {
     const t = autre.value.trim();
@@ -128,7 +132,7 @@ function ouvrirTache(faite) {
   dessinerQui();
   const date = el("input", { type: "date", value: faite?.jour || iso(new Date()), max: iso(new Date()), required: true });
 
-  const contenu = [el("h3", { textContent: faite ? "Tâche faite" : "On vient de faire…", tabIndex: -1, autofocus: true }), puces, autre];
+  const contenu = [el("h3", { textContent: faite ? "Tâche faite" : "On vient de faire…", tabIndex: -1, autofocus: true }), puces, detail, autre];
   if (personnes.length > 1) contenu.push(el("div", { className: "groupe" }, "Par qui", boutonsQui));
   contenu.push(el("label", {}, "Quand", date),
     el("div", { className: "actions" },
