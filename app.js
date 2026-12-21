@@ -6,6 +6,7 @@ import * as lieux from "./lieux.js";
 import * as coeur from "./coeur.js";
 import * as repas from "./repas.js";
 import * as sorties from "./sorties.js";
+import * as menage from "./menage.js";
 
 // Petits dessins (icônes des onglets et des rubriques vides). Ce sont des textes fixes, écrits ici.
 const ICONES = {
@@ -13,6 +14,7 @@ const ICONES = {
   restos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M16 3c-2 2-2 7 0 9v9"/></svg>',
   films: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M10 9.5v6l5-3z" fill="currentColor"/></svg>',
   cadeaux: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-1.5-4-6-4-6-1.5S10 8 12 8c2 0 6 1 6-1.5S13.5 4 12 8"/></svg>',
+  menage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 3l-7.5 8.5M9 9.5l5.5 5L12 21H4c2-2 2.5-4 2.5-6.5z M8 21l1.5-3"/></svg>',
   envies: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
 };
 const COCHE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
@@ -43,7 +45,7 @@ const RUBRIQUES = {
             champs: [["titre", "Nom du plat"], ["ingredients", "Ingrédients (un par ligne)", "textarea"], ["commentaire", "Commentaire", "textarea"]],
             nouveau: "Nouveau plat", vide: ["Aucun plat pour l'instant", "Ajoutez les plats que vous cuisinez, choisissez ceux de la semaine, et la liste de courses se fait toute seule.", "Ajouter un plat"] },
   // Sorties : calendrier des jours où l'on mange dehors, avec une limite par mois. Tout son code est dans sorties.js.
-  sorties: { nom: "Sorties", titre: "Nos sorties", calendrier: true },
+  sorties: { nom: "Sorties", titre: "Nos sorties", page: sorties },
   // Films, Séries et Jeux partagent l'onglet « Écrans ». Films et séries sont dans la même collection "films".
   films:  { nom: "Films", titre: "Nos films", col: "films", garde: (i) => !estSerie(i) && !estAnim(i), notes: true, aVu: true, tmdb: true, filtres: ["À voir", "Vus"],
             champs: [["titre", "Titre du film"], ["details", "Année, plateforme, ciné…"], ["commentaire", "Commentaire", "textarea"]],
@@ -60,6 +62,8 @@ const RUBRIQUES = {
             nouveau: "Nouveau jeu", vide: ["Aucun jeu pour l'instant", "Notez les jeux auxquels vous voulez jouer : en solo, en coop ou à plusieurs.", "Ajouter un jeu"] },
   // Cadeaux : rubrique spéciale, tout son code est dans cadeaux.js.
   cadeaux: { nom: "Cadeaux", titre: "Nos cadeaux", special: true },
+  // Ménage : qui a fait quoi, pour répartir équitablement. Tout son code est dans menage.js.
+  menage: { nom: "Ménage", titre: "Le ménage", page: menage },
   // Idées pour améliorer l'app : comme les notes (titre + texte). Collection "suggestions",
   // lisible par Claude sans compte (voir firestore.rules) : il suffit de lui demander « quoi de neuf dans les idées ».
   appli:  { nom: "💡 Idées", titre: "Idées pour l'app", col: "suggestions", champs: [["titre", "Titre"], ["texte", "Explique ton idée", "textarea"]],
@@ -520,11 +524,11 @@ function afficher(animer = false) {
   }
   $("#btn-modifier").hidden = true;
   $("#btn-profil").hidden = false;
-  if (r.calendrier) {
+  if (r.page) {   // rubriques qui dessinent elles-mêmes leur écran (sorties, ménage)
     $("#progression").hidden = true;
     $("#filtres").hidden = true;
     outils.hidden = true;
-    return sorties.afficher($("#liste"), animer);
+    return r.page.afficher($("#liste"), animer);
   }
   if (r.tmdb) { sagasManquantes(donnees.films || []); reparerSansTmdb(donnees.films || []); }
   if (onglet === "restos") redessinerCategories?.();
@@ -1245,9 +1249,11 @@ function demarrer(utilisateur) {
   ecoutes.push(store.ecouterSi("idees", "auteur", moi.uid, (l) => { miennes = l; fusion(); }, erreurCadeaux));
   const erreurJeux = (e) => toast(e.code === "permission-denied"
     ? "Jeux : il faut publier les nouvelles règles Firestore (voir le guide d'installation)." : "Erreur : " + e.code);
+  // Le ménage est rangé dans "reglages" (voir menage.js) : on n'y prend que ses documents.
+  const suivre = (col, cb, err) => (col === "menage" ? store.ecouterSi("reglages", "type", "menage", cb, err) : store.ecouter(col, cb, err));
   const collections = new Set(Object.keys(RUBRIQUES).filter((k) => !RUBRIQUES[k].special).map(colDe));
   for (const col of collections)
-    ecoutes.push(store.ecouter(col, (items) => {
+    ecoutes.push(suivre(col, (items) => {
       const premier = !donnees[col];
       donnees[col] = items;
       afficher(premier && colDe(onglet) === col);
@@ -1273,7 +1279,7 @@ function demarrer(utilisateur) {
 // Quand on quitte l'app, la rubrique ouverte compte comme vue.
 document.addEventListener("visibilitychange", () => { if (document.hidden) marquerVu(onglet); });
 
-$("#ajouter").onclick = () => (onglet === "cadeaux" ? cadeaux.ajouter() : onglet === "sorties" ? sorties.ajouter() : ouvrirFiche(onglet));
+$("#ajouter").onclick = () => (onglet === "cadeaux" ? cadeaux.ajouter() : RUBRIQUES[onglet].page ? RUBRIQUES[onglet].page.ajouter() : ouvrirFiche(onglet));
 $("#btn-modifier").onclick = () => cadeaux.modifierPersonne();
 
 repas.init({ el, avatar, prenom, toast, ecrire, ouvrirFeuille, fermerFiche, jourParis: coeur.jourParis,
@@ -1312,6 +1318,14 @@ sorties.init({ el, avatar, prenom, toast, ecrire, demander, ouvrirFeuille, ferme
   liste: () => donnees.sorties || [],
   restos: () => donnees.restos || [],
   estNouveau: (i) => estNouveau("sorties", i),
+});
+
+menage.init({ el, avatar, prenom, couleur, dateCourte, simplifier, toast, ecrire, demander, ouvrirFeuille, fermerFiche,
+  moi: () => moi,
+  // Nous deux, dans le même ordre sur les deux téléphones.
+  personnes: () => [...new Set([moi.uid, ...Object.keys(membres)])].sort(),
+  liste: () => donnees.menage || [],
+  estNouveau: (i) => estNouveau("menage", i),
 });
 
 cadeaux.init({

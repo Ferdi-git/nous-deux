@@ -579,3 +579,21 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .date-sortie small { font-size: 11px; color: inherit !important; }
 .puces.deux-puces { grid-template-columns: 1fr 1fr; }
 .alerte-limite { background: color-mix(in srgb, var(--rouge) 12%, transparent); color: var(--rouge); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
+
+/* Ménage : scores, qui fait quoi, historique. */
+#liste > .filtres { width: 100%; margin: 0; }
+.bilan-menage { display: grid; gap: 12px; padding-top: 22px; }
+.barre.partage { display: flex; gap: 2px; height: 12px; background: none; }
+.barre.partage i { border-radius: 4px; }
+.verdict { text-align: center; font-weight: 700; font-size: 15px; }
+.taches-menage { display: grid; gap: 12px; }
+.ligne-tache { display: flex; align-items: center; gap: 14px; font-weight: 600; }
+.ligne-tache > span:first-child { flex: 1; min-width: 0; }
+.fois { display: flex; align-items: center; gap: 5px; min-width: 40px; font-variant-numeric: tabular-nums; }
+.fois.zero { opacity: .35; }
+.ligne-menage { display: flex; align-items: center; gap: 12px; }
+.ligne-menage .avatar { width: 34px; height: 34px; font-size: 15px; }
+.ligne-menage b { display: block; }
+.ligne-menage small { color: var(--doux); font-size: 13px; }
+.choix-tags.taches button { padding: 9px 12px; }
+.detail-tache:empty { display: none; }
