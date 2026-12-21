@@ -1,8 +1,8 @@
 // Photo du jour : une photo par personne et par jour. Celle de l'autre s'affiche en grand à l'ouverture de l'app.
-// Rangée dans la collection "reglages" (déjà autorisée pour vous deux, donc aucune règle Firestore à ajouter) :
+// Rangée dans la collection "reglages" :
 // un document "photo-<jour>-<uid>" { type: "photo", photoJour: "AAAA-MM-JJ", image: "data:image/jpeg…", auteur, cree }.
-// On n'écoute qu'aujourd'hui et hier (pour une photo postée tard le soir) : les plus anciennes restent dans
-// Firestore mais ne sont jamais téléchargées.
+// On n'écoute qu'aujourd'hui et hier (pour une photo postée tard le soir) : les plus anciennes restent sur
+// le serveur mais ne sont pas téléchargées (voir « ancienne » dans store.js).
 import * as store from "./store.js";
 import { compresser } from "./cadeaux.js";
 
