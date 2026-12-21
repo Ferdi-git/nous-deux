@@ -73,6 +73,7 @@ let donnees = {};        // { rubrique: [éléments] }
 let membres = {};
 let themes = {};          // { uid: thème choisi }
 const monTheme = () => themes[moi?.uid] || localStorage.getItem("nous2-mon-theme") || "rose";        // { uid: prénom }
+let titres = {};         // { uid: "Roi", "Reine" ou "As" } pour les titres du ménage
 let ecoutes = [];        // fonctions de désabonnement
 // Onglets qui regroupent plusieurs rubriques (interrupteur en haut).
 const GROUPES = { notes: { nom: "Carnet", titre: "Notre carnet", rubs: ["notes", "envies"] },
@@ -503,7 +504,7 @@ function afficher(animer = false) {
       } });
     b.innerHTML = ICONES[cle];
     b.append(GROUPES[cle]?.nom || nom);
-    const nouv = groupe.some((g) => g !== onglet && lesNouveaux(g).some((i) => estNouveau(g, i))) || (cle === "restos" && repas.aMoiDeVoter());
+    const nouv = groupe.some((g) => g !== onglet && lesNouveaux(g).some((i) => estNouveau(g, i))) || (cle === "restos" && repas.aMoiDeVoter()) || (cle === "menage" && menage.aVoir());
     if (!actif && nouv) b.append(el("i", { className: "point", ariaLabel: "nouveau" }));
     return b;
   });
@@ -1248,7 +1249,7 @@ function montrer(id) {
 
 function demarrer(utilisateur) {
   ecoutes.forEach((stop) => stop());
-  ecoutes = []; donnees = {}; membres = {}; themes = {}; photos = {}; recherche = {}; sagasOuvertes = new Set();
+  ecoutes = []; donnees = {}; membres = {}; themes = {}; titres = {}; photos = {}; recherche = {}; sagasOuvertes = new Set();
   repas.arreter(); onglet = "notes";
   cadeaux.setPersonnes([]); cadeaux.setIdees([]); cadeaux.fermerPersonne();
   moi = utilisateur;
@@ -1273,6 +1274,7 @@ function demarrer(utilisateur) {
   ecoutes.push(store.ecouter("membres", (l) => {
     membres = Object.fromEntries(l.filter((m) => m.nom).map((m) => [m.id, m.nom]));
     themes = Object.fromEntries(l.filter((m) => m.theme).map((m) => [m.id, m.theme]));
+    titres = Object.fromEntries(l.map((m) => [m.id, m.titre]));
     photos = Object.fromEntries(l.filter((m) => estPhoto(m.photo)).map((m) => [m.id, m.photo]));
     if (themes[moi.uid]) localStorage.setItem("nous2-mon-theme", themes[moi.uid]);
     afficher();
@@ -1340,6 +1342,7 @@ menage.init({ el, avatar, prenom, couleur, dateCourte, simplifier, toast, ecrire
   personnes: () => [...new Set([moi.uid, ...Object.keys(membres)])].sort(),
   liste: () => donnees.menage || [],
   estNouveau: (i) => estNouveau("menage", i),
+  titre: (uid) => titres[uid],
 });
 
 annee.init({ el, avatar, prenom, etoiles, estVu, genresDe, aujourdhui: coeur.jourParis,
