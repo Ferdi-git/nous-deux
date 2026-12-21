@@ -444,7 +444,7 @@ function ficheIdee(i, pers) {
 
 // Réduit une photo (JPEG) pour que la fiche reste légère (~1 Mo au plus).
 // source : un fichier, ou une photo déjà gardée (qu'on réduit encore quand il y en a beaucoup).
-async function compresser(source, max = 250000) {
+export async function compresser(source, max = 250000) {
   max = Math.min(250000, Math.floor(max));
   const url = typeof source === "string" ? source : URL.createObjectURL(source);
   try {
