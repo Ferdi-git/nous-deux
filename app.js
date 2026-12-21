@@ -33,7 +33,7 @@ const DESSINS = {
   envies: `<svg viewBox="0 0 140 120">${sol}<path d="M70 14l12 26 28 3-21 19 6 28-25-14-25 14 6-28-21-19 28-3z" fill="#ffd9a8" stroke="#f5a524" stroke-width="3" stroke-linejoin="round"/><text x="62" y="68" font-size="20" fill="#d6456f">♥</text></svg>`,
 };
 
-// Pour ajouter une rubrique (séries, voyages…) : une entrée ici + son nom dans firestore.rules.
+// Pour ajouter une rubrique (séries, voyages…) : une entrée ici + son nom dans la table documents (dossier supabase/).
 const RUBRIQUES = {
   notes:  { nom: "Notes", titre: "Nos notes", champs: [["titre", "Titre"], ["texte", "Texte", "textarea"]],
             nouveau: "Nouvelle note", vide: ["Pas encore de note", "Codes, idées cadeaux, listes de courses… tout ce qu'on veut garder à deux.", "Écrire une note"] },
@@ -59,7 +59,7 @@ const RUBRIQUES = {
   // Ménage : qui a fait quoi, pour répartir équitablement. Tout son code est dans menage.js.
   menage: { nom: "Ménage", titre: "Le ménage", page: menage },
   // Idées pour améliorer l'app : comme les notes (titre + texte). S'ouvre depuis le profil, pas depuis la barre du bas. Collection "suggestions",
-  // lisible par Claude sans compte (voir firestore.rules) : il suffit de lui demander « quoi de neuf dans les idées ».
+  // lisible par Claude avec le connecteur Supabase : il suffit de lui demander « quoi de neuf dans les idées ».
   appli:  { nom: "💡 Idées", titre: "Idées pour l'app", col: "suggestions", horsBarre: true, champs: [["titre", "Titre"], ["texte", "Explique ton idée", "textarea"]],
             nouveau: "Nouvelle idée pour l'app", vide: ["Aucune idée pour l'app", "Notez ici ce que vous voulez changer ou ajouter dans l'app. Claude les lit directement.", "Écrire une idée"] },
   envies: { nom: "À faire", titre: "À faire", coche: true, champs: [["titre", "On veut…"]],
@@ -937,7 +937,7 @@ function demander({ titre, texte, oui, non = "Annuler" }) {
 
 function ouvrirFiche(cle, item) {
   const r = RUBRIQUES[cle];
-  const col = colDe(cle);   // la collection Firestore (Films et Séries partagent "films")
+  const col = colDe(cle);   // la collection (Films et Séries partagent "films")
   const saisies = {};
   const ancienneNote = item?.ratings?.[moi.uid] || 0;
   let note = ancienneNote;
@@ -1254,16 +1254,13 @@ function demarrer(utilisateur) {
   moi = utilisateur;
   fiche.close(); $("#noter").close(); annee.fermer();
   if (!moi) return montrer("connexion");
-  const erreur = (e) => toast(e.code === "permission-denied"
-    ? "Accès refusé : vérifie les UID dans les règles Firestore." : "Erreur : " + e.code);
-  const erreurCadeaux = (e) => toast(e.code === "permission-denied"
-    ? "Cadeaux : il faut publier les nouvelles règles Firestore (voir le guide d'installation)." : "Erreur : " + e.code);
-  ecoutes.push(store.ecouter("personnes", (l) => { donnees.cadeaux = l; cadeaux.setPersonnes(l); afficher(); }, erreurCadeaux));
+  const erreur = (e) => toast("Impossible de lire vos données : " + e.code);
+  ecoutes.push(store.ecouter("personnes", (l) => { donnees.cadeaux = l; cadeaux.setPersonnes(l); afficher(); }, erreur));
   // Idées : celles qui ne sont pas secrètes + toutes les miennes (secrètes comprises).
   let partagees = [], miennes = [];
   const fusion = () => { const m = new Map([...partagees, ...miennes].map((i) => [i.id, i])); cadeaux.setIdees([...m.values()]); afficher(); };
-  ecoutes.push(store.ecouterSi("idees", "secret", false, (l) => { partagees = l; fusion(); }, erreurCadeaux));
-  ecoutes.push(store.ecouterSi("idees", "auteur", moi.uid, (l) => { miennes = l; fusion(); }, erreurCadeaux));
+  ecoutes.push(store.ecouterSi("idees", "secret", false, (l) => { partagees = l; fusion(); }, erreur));
+  ecoutes.push(store.ecouterSi("idees", "auteur", moi.uid, (l) => { miennes = l; fusion(); }, erreur));
   // Le ménage est rangé dans "reglages" (voir menage.js) : on n'y prend que ses documents.
   const suivre = (col, cb, err) => (col === "menage" ? store.ecouterSi("reglages", "type", "menage", cb, err) : store.ecouter(col, cb, err));
   const collections = new Set(Object.keys(RUBRIQUES).filter((k) => !RUBRIQUES[k].special).map(colDe));
@@ -1372,12 +1369,12 @@ $("#connexion").onsubmit = async (e) => {
     await store.connecter(email.value, mdp.value);
     e.target.reset();
   } catch (err) {
-    toast("Connexion impossible : " + err.code);
+    toast({ "identifiants-invalides": "E-mail ou mot de passe incorrect.", reseau: "Pas de réseau : réessaie dans un instant." }[err.code]
+      || "Connexion impossible : " + err.code);
   }
 };
 
-if (store.configuree) store.surConnexion(demarrer);
-else $("#chargement").textContent = "Firebase n'est pas encore configuré : remplis firebase-config.js (voir README).";
+store.surConnexion(demarrer);
 
 if ("serviceWorker" in navigator) {
   // Quand une nouvelle version de l'app arrive, on recharge une fois pour l'afficher tout de suite.
