@@ -45,6 +45,11 @@ export const ecouterSi = (col, champ, valeur, cb, erreur) =>
   F.onSnapshot(F.query(F.collection(db, col), F.where(champ, "==", valeur)),
     (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), erreur);
 
+// Comme ecouterSi, avec plusieurs valeurs possibles (sert à la photo du jour).
+export const ecouterParmi = (col, champ, valeurs, cb, erreur) =>
+  F.onSnapshot(F.query(F.collection(db, col), F.where(champ, "in", valeurs)),
+    (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), erreur);
+
 // Modifie seulement les champs donnés de MON document membre (prénom, thème…).
 export const majMembre = (uid, champs) => F.setDoc(F.doc(db, "membres", uid), champs, { merge: true });
 

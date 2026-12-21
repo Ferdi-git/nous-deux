@@ -7,6 +7,7 @@ import * as repas from "./repas.js";
 import * as sorties from "./sorties.js";
 import * as menage from "./menage.js";
 import * as noter from "./noter.js";
+import * as photojour from "./photojour.js";
 
 // Petits dessins (icônes des onglets et des rubriques vides). Ce sont des textes fixes, écrits ici.
 const ICONES = {
@@ -633,6 +634,7 @@ function afficher(animer = false) {
   const cartes = onglet === "films" && !cherche && !pasNote[onglet] && !genreChoisi[onglet] ? avecSagas(visibles, comparer) : visibles.map((i, n) => carte(onglet, i, n));
   // Restos : bouton « Ce soir, on mange quoi ? » (notes d'envie) en haut de la liste.
   const enTete = [];
+  if (onglet === "notes") enTete.push(photojour.bloc());
   if (onglet === "appli" && items.length) enTete.push(el("p", { className: "bandeau-claude", textContent: "✅ Claude voit chaque idée. Il suffit de lui demander « quoi de neuf dans les idées ? »" }));
   if (onglet === "plats" && items.length) {
     const choisis = items.filter((i) => i.semaine);
@@ -801,8 +803,12 @@ const grand = $("#grand");
 grand.addEventListener("click", (e) => { if (e.target === grand || e.target.closest(".fermer")) grand.close(); });
 const lienJustWatch = (titre) => el("a", { href: "https://www.justwatch.com/fr/recherche?q=" + encodeURIComponent(titre || ""), target: "_blank", rel: "noopener",
   className: "lien-tmdb", textContent: "Chercher sur JustWatch (gratuit et payant) ›" });
+function ouvrirGrand(corps) {
+  $("#form-grand").replaceChildren(el("button", { type: "button", className: "fermer", ariaLabel: "Fermer", textContent: "✕" }), ...corps);
+  if (!grand.open) grand.showModal();
+}
 function agrandir(item) {
-  const corps = [el("button", { type: "button", className: "fermer", ariaLabel: "Fermer", textContent: "✕" })];
+  const corps = [];
   let galerie = null;
   if (item.photos?.length) {
     // Plusieurs photos : on les fait défiler sur le côté, avec « 2 / 7 ».
@@ -835,8 +841,7 @@ function agrandir(item) {
   }
   // Film ou série ajouté sans TMDB : au moins une recherche sur JustWatch (services légaux).
   if (!item.tmdbId && item.serie !== undefined) corps.push(el("div", { className: "ou-regarder" }, el("b", { textContent: "Où le regarder" }), lienJustWatch(item.titre)));
-  $("#form-grand").replaceChildren(...corps);
-  if (!grand.open) grand.showModal();
+  ouvrirGrand(corps);
   if (galerie && item.depart) galerie.scrollLeft = item.depart * galerie.clientWidth;
 }
 
@@ -1237,10 +1242,10 @@ function montrer(id) {
 function demarrer(utilisateur) {
   ecoutes.forEach((stop) => stop());
   ecoutes = []; donnees = {}; membres = {}; themes = {}; photos = {}; recherche = {}; sagasOuvertes = new Set();
-  repas.arreter(); onglet = "notes";
+  repas.arreter(); photojour.arreter(); onglet = "notes";
   cadeaux.setPersonnes([]); cadeaux.setIdees([]); cadeaux.fermerPersonne();
   moi = utilisateur;
-  fiche.close(); $("#noter").close();
+  fiche.close(); grand.close(); $("#noter").close();
   if (!moi) return montrer("connexion");
   const erreur = (e) => toast(e.code === "permission-denied"
     ? "Accès refusé : vérifie les UID dans les règles Firestore." : "Erreur : " + e.code);
@@ -1278,6 +1283,7 @@ function demarrer(utilisateur) {
   chargerVisites();
   montrer("app");
   afficher();
+  photojour.ouvrirApp();
 }
 
 // Quand on quitte l'app, la rubrique ouverte compte comme vue.
@@ -1298,6 +1304,7 @@ repas.init({ el, avatar, prenom, toast, ecrire, ouvrirFeuille, fermerFiche, jour
 function nouveauJour() {
   if (!moi) return;
   repas.suivre();
+  photojour.suivre();
   afficher();
 }
 function reveilMinuit() {
@@ -1314,6 +1321,7 @@ for (const ev of ["visibilitychange", "pageshow", "focus"]) addEventListener(ev,
   if (document.hidden) return;
   if (coeur.jourParis() !== jourVu) { jourVu = coeur.jourParis(); nouveauJour(); }
   else if (moi) repas.suivre();
+  if (moi && ev === "visibilitychange") photojour.ouvrirApp();
   reveilMinuit();
 });
 
@@ -1330,6 +1338,13 @@ menage.init({ el, avatar, prenom, couleur, dateCourte, simplifier, toast, ecrire
   personnes: () => [...new Set([moi.uid, ...Object.keys(membres)])].sort(),
   liste: () => donnees.menage || [],
   estNouveau: (i) => estNouveau("menage", i),
+});
+
+photojour.init({ el, avatar, prenom, toast, ecrire, demander, ouvrirFeuille, fermerFiche, ouvrirGrand, estPhoto, jourParis: coeur.jourParis,
+  fermerGrand: () => grand.close(),
+  moi: () => moi,
+  autreUid: () => Object.keys(membres).find((u) => u !== moi.uid) || null,
+  rafraichir: () => { if (moi) afficher(); },
 });
 
 noter.init({ el, avatar, prenom, ecrire, estVu, genresDe, moi: () => moi });

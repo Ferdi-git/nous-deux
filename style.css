@@ -634,3 +634,18 @@ dialog.noter { width: 100%; height: 100dvh; overflow: hidden; background: var(--
 .lien-idees { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px; border-radius: 14px; background: var(--champ); color: var(--texte); font-weight: 700; text-align: left; }
 .lien-idees > :first-child { flex: 1; }
 .lien-idees .nouveau { position: static; }
+
+/* Photo du jour : les deux photos en haut du Carnet, et l'accueil en grand. */
+.photos-jour { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.tuile-photo { position: relative; height: 170px; padding: 0; border-radius: 22px; background: var(--carte); box-shadow: var(--ombre); display: grid; place-items: center; align-content: center; gap: 6px; text-align: center; }
+.tuile-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.tuile-photo > span:first-child { font-size: 34px; line-height: 1; }
+.tuile-photo b { color: var(--accent); font-size: 14px; }
+.tuile-photo small { color: var(--doux); font-size: 13px; padding: 0 14px; }
+.tuile-photo.a-poster { border: 2px dashed var(--accent); box-shadow: none; }
+.legende-photo { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 6px; padding: 26px 12px 10px; border-radius: 0 0 22px 22px; background: linear-gradient(transparent, #000a); color: #fff; font-size: 13px; font-weight: 700; }
+.qui-photo { outline: none; display: flex; align-items: center; gap: 10px; text-align: left; padding: 2px 44px 2px 2px; }
+.qui-photo .avatar { width: 38px; height: 38px; font-size: 16px; }
+.qui-photo b { display: block; font-size: 17px; line-height: 1.2; }
+.qui-photo small { color: var(--doux); font-size: 13px; }
+.danger-doux { color: var(--rouge); }
