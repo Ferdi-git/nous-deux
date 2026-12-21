@@ -769,3 +769,8 @@ dialog.annee[data-fond="3"] { --teinte: #0e3f45; }
 .bouton-annee > span:first-child { font-size: 26px; line-height: 1; }
 .bouton-annee b { display: block; font-size: 16px; }
 .bouton-annee small { font-size: 13px; font-weight: 500; }
+
+/* Invitation à recevoir les notifications, en haut du Carnet */
+.invite-notifs { display: grid; gap: 6px; padding: 14px; border-radius: 18px; background: var(--carte); border: 1px solid var(--bord); }
+.invite-notifs > span { color: var(--doux); font-size: 14px; }
+.invite-notifs .actions { margin-top: 4px; }

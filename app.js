@@ -8,6 +8,7 @@ import * as sorties from "./sorties.js";
 import * as menage from "./menage.js";
 import * as noter from "./noter.js";
 import * as photojour from "./photojour.js";
+import * as notifs from "./notifs.js";
 import * as humeur from "./humeur.js";
 import * as annee from "./annee.js";
 
@@ -648,6 +649,7 @@ function afficher(animer = false) {
   // Restos : bouton « Ce soir, on mange quoi ? » (notes d'envie) en haut de la liste.
   const enTete = [];
   if (onglet === "notes") enTete.push(photojour.bloc());
+  if (onglet === "notes") enTete.push(...notifs.invitation());
   // Fin d'année : le bilan, en haut du Carnet.
   const anBilan = onglet === "notes" ? annee.duMoment() : null;
   if (anBilan) enTete.push(el("button", { type: "button", className: "bouton-annee", onclick: () => annee.ouvrir(anBilan) }, el("span", { textContent: "✨" }),
@@ -1230,6 +1232,7 @@ function ouvrirProfil() {
       el("span", { textContent: "Mon humeur du jour" }), el("span", { textContent: humeur.texte(moi.uid) || "À choisir" }), "›"),
     el("label", {}, "Mon prénom", nom),
     el("div", { className: "groupe" }, "Mon thème", pastilles),
+    notifs.ligne(annuler),
     el("button", { type: "button", className: "lien-idees", onclick: () => {
       annuler(); marquerVu(onglet); cadeaux.fermerPersonne();
       if (onglet !== "appli") avantIdees = onglet;
@@ -1242,7 +1245,7 @@ function ouvrirProfil() {
       el("button", { className: "principal", textContent: "Enregistrer" })),
     el("button", { type: "button", className: "supprimer", textContent: "Se déconnecter", onclick: async () => {
       annuler();
-      if (await demander({ titre: "Se déconnecter ?", texte: "Il faudra remettre ton e-mail et ton mot de passe.", oui: "Déconnexion" })) store.deconnecter();
+      if (await demander({ titre: "Se déconnecter ?", texte: "Il faudra remettre ton e-mail et ton mot de passe.", oui: "Déconnexion" })) { await notifs.oublier(); store.deconnecter(); }
     } }),
   ];
   ouvrirFeuille(contenu, () => {
@@ -1306,6 +1309,7 @@ function demarrer(utilisateur) {
   montrer("app");
   afficher();
   photojour.ouvrirApp();
+  notifs.synchroniser();
 }
 
 // Quand on quitte l'app, la rubrique ouverte compte comme vue.
@@ -1381,6 +1385,11 @@ annee.init({ el, avatar, prenom, etoiles, estVu, genresDe, aujourdhui: coeur.jou
 });
 
 noter.init({ el, avatar, prenom, ecrire, estVu, genresDe, moi: () => moi });
+
+notifs.init({ el, toast, ouvrirFeuille, fermerFiche,
+  nomAutre: () => membres[Object.keys(membres).find((u) => u !== moi.uid)] || "",
+  rafraichir: () => { if (moi) afficher(); },
+});
 
 cadeaux.init({
   el, dessin, avatar, prenom, toast, ecrire, demander, ouvrirFeuille, fermerFiche, agrandir, DESSIN_CADEAU,

@@ -1,7 +1,7 @@
 // Garde l'app disponible hors ligne. Réseau d'abord, pour recevoir les mises à jour.
-const CACHE = "nous2-v48";
-const FICHIERS = ["./", "index.html", "style.css", "app.js", "cadeaux.js", "tmdb.js", "lieux.js", "sorties.js", "menage.js", "noter.js", "photojour.js", "annee.js", "humeur.js", "coeur.js", "repas.js", "store.js", "supabase.js", "supabase-config.js", "demenagement.js",
-  "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",
+const CACHE = "nous2-v49";
+const FICHIERS = ["./", "index.html", "style.css", "app.js", "cadeaux.js", "tmdb.js", "lieux.js", "sorties.js", "menage.js", "noter.js", "photojour.js", "notifs.js", "annee.js", "humeur.js", "coeur.js", "repas.js", "store.js", "supabase.js", "supabase-config.js", "demenagement.js",
+  "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "badge.png",
   "installer.html", "installer.js"];
 
 self.addEventListener("install", (e) => {
@@ -27,4 +27,22 @@ self.addEventListener("fetch", (e) => {
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true })),
   );
+});
+
+// Notifications (voir notifs.js). Le tag remplace la précédente du même genre au lieu de les empiler ;
+// une humeur changée plusieurs fois ne fait vibrer le téléphone qu'une fois.
+self.addEventListener("push", (e) => {
+  let m = {};
+  try { m = e.data?.json() || {}; } catch { /* message illisible : on affiche quand même quelque chose */ }
+  const type = m.type || "divers";
+  e.waitUntil(self.registration.showNotification(m.titre || "Nous Deux ♥", {
+    body: m.texte || "", icon: "icon-192.png", badge: "badge.png", lang: "fr", tag: type, renotify: type !== "humeur",
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((l) => {
+    const ouverte = l.find((w) => w.url.startsWith(self.registration.scope) && !w.url.includes("installer.html"));
+    return ouverte ? ouverte.focus() : self.clients.openWindow("./");
+  }));
 });
