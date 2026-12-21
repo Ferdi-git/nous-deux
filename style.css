@@ -44,7 +44,7 @@ label input, label textarea, label select { color: var(--texte); font-size: 16px
 /* En-tête */
 header { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 640px; margin: auto; padding: calc(18px + env(safe-area-inset-top)) 18px 6px; }
 header h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.4px; }
-#btn-profil { position: relative; width: 42px; height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 17px; font-weight: 700; box-shadow: 0 4px 12px #0002; }
+#btn-profil, #btn-humeur { flex: none; position: relative; width: 42px; height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 17px; font-weight: 700; box-shadow: 0 4px 12px #0002; }
 
 /* Listes et cartes */
 #liste { max-width: 640px; margin: auto; padding: 8px 16px calc(170px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
@@ -655,6 +655,19 @@ dialog.noter { width: 100%; height: 100dvh; overflow: hidden; background: var(--
 .lien-idees { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px; border-radius: 14px; background: var(--champ); color: var(--texte); font-weight: 700; text-align: left; }
 .lien-idees > :first-child { flex: 1; }
 .lien-idees .nouveau { position: static; }
+
+/* ---------- Humeur du jour ---------- */
+header h1 { margin-right: auto; }
+.bulle-humeur { position: absolute; right: -7px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--carte); color: var(--accent); font-size: 15px; font-style: normal; line-height: 1; box-shadow: 0 2px 6px #0003; }
+.bulle-humeur.a-choisir { width: 20px; height: 20px; right: -4px; bottom: -4px; font-size: 15px; font-weight: 800; }
+.rond-humeur { position: relative; margin-bottom: 6px; }
+.rond-humeur .avatar { width: 56px; height: 56px; font-size: 24px; }
+.rond-humeur .bulle-humeur { width: 32px; height: 32px; right: -12px; font-size: 21px; }
+.scores.seul { grid-template-columns: 1fr; }
+.humeurs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.humeurs button { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border: 2px solid transparent; border-radius: 16px; color: var(--texte); font-size: 12px; font-weight: 700; }
+.humeurs button span { font-size: 30px; line-height: 1.2; }
+.humeurs button.on { border-color: var(--accent); background: var(--haut); }
 
 /* Notre année (bilan façon Wrapped) : plein écran, texte blanc sur la couleur du thème assombrie. */
 dialog.annee { --teinte: #3b1144; width: 100%; height: 100dvh; overflow: hidden; color: #fff;
