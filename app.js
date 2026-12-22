@@ -12,6 +12,7 @@ import * as appareil from "./appareil.js";
 import * as notifs from "./notifs.js";
 import * as humeur from "./humeur.js";
 import * as annee from "./annee.js";
+import * as endroits from "./endroits.js";
 
 // Petits dessins (icônes des onglets et des rubriques vides). Ce sont des textes fixes, écrits ici.
 const ICONES = {
@@ -20,6 +21,7 @@ const ICONES = {
   films: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M10 9.5v6l5-3z" fill="currentColor"/></svg>',
   cadeaux: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-1.5-4-6-4-6-1.5S10 8 12 8c2 0 6 1 6-1.5S13.5 4 12 8"/></svg>',
   menage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 3l-7.5 8.5M9 9.5l5.5 5L12 21H4c2-2 2.5-4 2.5-6.5z M8 21l1.5-3"/></svg>',
+  endroits: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-4-4.5-7-7.5-7-11a7 7 0 0 1 14 0c0 3.5-3 6.5-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   envies: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
 };
 const COCHE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
@@ -61,6 +63,8 @@ const RUBRIQUES = {
   cadeaux: { nom: "Cadeaux", titre: "Nos cadeaux", special: true },
   // Ménage : qui a fait quoi, pour répartir équitablement. Tout son code est dans menage.js.
   menage: { nom: "Ménage", titre: "Le ménage", page: menage },
+  // Endroits : la carte de là où l'on est allés et de là où l'on veut aller. Tout son code est dans endroits.js.
+  endroits: { nom: "Endroits", titre: "Nos endroits", page: endroits },
   // Idées pour améliorer l'app : comme les notes (titre + texte). S'ouvre depuis le profil, pas depuis la barre du bas. Collection "suggestions",
   // lisible par Claude avec le connecteur Supabase : il suffit de lui demander « quoi de neuf dans les idées ».
   appli:  { nom: "💡 Idées", titre: "Idées pour l'app", col: "suggestions", horsBarre: true, champs: [["titre", "Titre"], ["texte", "Explique ton idée", "textarea"]],
@@ -488,6 +492,7 @@ function allerA(cle, titre) {
 function afficher(animer = false) {
   const r = RUBRIQUES[onglet];
   $("#titre").textContent = r ? r.titre : "Nous deux";
+  if (onglet !== "endroits") endroits.quitter();
   const profil = $("#btn-profil");
   visage(profil, moi.uid);
   const idees = onglet !== "appli" && itemsDe("appli").some((i) => estNouveau("appli", i));   // une idée de l'autre pas encore lue
@@ -560,7 +565,7 @@ function afficher(animer = false) {
   }
   $("#btn-modifier").hidden = true;
   $("#btn-profil").hidden = false;
-  if (r.page) {   // rubriques qui dessinent elles-mêmes leur écran (sorties, ménage)
+  if (r.page) {   // rubriques qui dessinent elles-mêmes leur écran (sorties, ménage, endroits)
     $("#progression").hidden = true;
     $("#filtres").hidden = true;
     outils.hidden = true;
@@ -1379,6 +1384,12 @@ photojour.init({ el, avatar, prenom, toast, ecrire, demander, ouvrirFeuille, fer
 humeur.init({ el, avatar, prenom, ecrire, ouvrirFeuille, fermerFiche, autreUid, jourParis: coeur.jourParis,
   moi: () => moi,
   rafraichir: () => { if (moi) afficher(); },
+});
+
+endroits.init({ el, dessin, avatar, prenom, etoiles, toast, ecrire, demander, ouvrirFeuille, fermerFiche, fiche,
+  moi: () => moi,
+  liste: () => donnees.endroits,
+  estNouveau: (i) => estNouveau("endroits", i),
 });
 
 annee.init({ el, avatar, prenom, etoiles, estVu, genresDe, aujourdhui: coeur.jourParis,

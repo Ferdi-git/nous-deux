@@ -9,6 +9,7 @@ HTML/CSS/JS sans compilation, Supabase pour les comptes et les données, GitHub 
 - `supabase-config.js` : l'adresse du projet Supabase et sa clé publique.
 - `supabase.js` : la bibliothèque officielle, copiée telle quelle (@supabase/supabase-js 2.121.0, `dist/umd/supabase.js`).
 - `supabase/migrations/` : la base et ses règles d'accès. `supabase/functions/` : le code qui tourne chez Supabase.
+- `endroits.js`, `carte.js` : la page « Endroits » et son fond de carte (OpenFreeMap, gratuit et sans clé). `maplibre.js` et `maplibre.css` : la bibliothèque officielle (maplibre-gl 5.24.2, licence BSD-3).
 - `demenagement.js` et `supabase/functions/demenagement/` : passage depuis Firebase, à retirer quand vous l'aurez fait tous les deux.
 - `notifs.js` et `supabase/functions/notifier/` : les notifications sur les téléphones. La base les déclenche (trigger `push_prevenir`) ; pour tout couper : `update push_reglages set actif = false`.
 - `.github/workflows/visite.yml` : une petite visite par jour, pour que le projet Supabase gratuit ne se mette pas en pause.
