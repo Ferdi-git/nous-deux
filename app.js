@@ -5,7 +5,6 @@ import * as lieux from "./lieux.js";
 import * as coeur from "./coeur.js";
 import * as repas from "./repas.js";
 import * as sorties from "./sorties.js";
-import * as menage from "./menage.js";
 import * as noter from "./noter.js";
 import * as photojour from "./photojour.js";
 import * as appareil from "./appareil.js";
@@ -20,7 +19,6 @@ const ICONES = {
   restos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M16 3c-2 2-2 7 0 9v9"/></svg>',
   films: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M10 9.5v6l5-3z" fill="currentColor"/></svg>',
   cadeaux: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-1.5-4-6-4-6-1.5S10 8 12 8c2 0 6 1 6-1.5S13.5 4 12 8"/></svg>',
-  menage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 3l-7.5 8.5M9 9.5l5.5 5L12 21H4c2-2 2.5-4 2.5-6.5z M8 21l1.5-3"/></svg>',
   endroits: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-4-4.5-7-7.5-7-11a7 7 0 0 1 14 0c0 3.5-3 6.5-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   envies: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
 };
@@ -61,8 +59,6 @@ const RUBRIQUES = {
             nouveau: "Nouvelle série", vide: ["Aucune série pour l'instant", "Ajoutez la prochaine série à regarder ensemble, et notez-la après.", "Ajouter une série"] },
   // Cadeaux : rubrique spéciale, tout son code est dans cadeaux.js.
   cadeaux: { nom: "Cadeaux", titre: "Nos cadeaux", special: true },
-  // Ménage : qui a fait quoi, pour répartir équitablement. Tout son code est dans menage.js.
-  menage: { nom: "Ménage", titre: "Le ménage", page: menage },
   // Endroits : la carte de là où l'on est allés et de là où l'on veut aller. Tout son code est dans endroits.js.
   endroits: { nom: "Endroits", titre: "Nos endroits", page: endroits },
   // Idées pour améliorer l'app : comme les notes (titre + texte). S'ouvre depuis le profil, pas depuis la barre du bas. Collection "suggestions",
@@ -80,7 +76,6 @@ let donnees = {};        // { rubrique: [éléments] }
 let membres = {};
 let themes = {};          // { uid: thème choisi }
 const monTheme = () => themes[moi?.uid] || localStorage.getItem("nous2-mon-theme") || "rose";        // { uid: prénom }
-let titres = {};         // { uid: "Roi", "Reine" ou "As" } pour les titres du ménage
 let ecoutes = [];        // fonctions de désabonnement
 // Onglets qui regroupent plusieurs rubriques (interrupteur en haut).
 const GROUPES = { notes: { nom: "Carnet", titre: "Notre carnet", rubs: ["notes", "envies"] },
@@ -522,7 +517,7 @@ function afficher(animer = false) {
       } });
     b.innerHTML = ICONES[cle];
     b.append(GROUPES[cle]?.nom || nom);
-    const nouv = groupe.some((g) => g !== onglet && lesNouveaux(g).some((i) => estNouveau(g, i))) || (cle === "restos" && repas.aMoiDeVoter()) || (cle === "menage" && menage.aVoir());
+    const nouv = groupe.some((g) => g !== onglet && lesNouveaux(g).some((i) => estNouveau(g, i))) || (cle === "restos" && repas.aMoiDeVoter());
     if (!actif && nouv) b.append(el("i", { className: "point", ariaLabel: "nouveau" }));
     return b;
   });
@@ -565,7 +560,7 @@ function afficher(animer = false) {
   }
   $("#btn-modifier").hidden = true;
   $("#btn-profil").hidden = false;
-  if (r.page) {   // rubriques qui dessinent elles-mêmes leur écran (sorties, ménage, endroits)
+  if (r.page) {   // rubriques qui dessinent elles-mêmes leur écran (sorties, endroits)
     $("#progression").hidden = true;
     $("#filtres").hidden = true;
     outils.hidden = true;
@@ -659,7 +654,7 @@ function afficher(animer = false) {
   // Fin d'année : le bilan, en haut du Carnet.
   const anBilan = onglet === "notes" ? annee.duMoment() : null;
   if (anBilan) enTete.push(el("button", { type: "button", className: "bouton-annee", onclick: () => annee.ouvrir(anBilan) }, el("span", { textContent: "✨" }),
-    el("span", {}, el("b", { textContent: `Votre année ${anBilan}` }), el("small", { textContent: "Vos restos, vos films, et qui a fait le ménage" }))));
+    el("span", {}, el("b", { textContent: `Votre année ${anBilan}` }), el("small", { textContent: "Vos restos, vos films et vos goûts en commun" }))));
   if (onglet === "appli" && items.length) enTete.push(el("p", { className: "bandeau-claude", textContent: "✅ Claude voit chaque idée. Il suffit de lui demander « quoi de neuf dans les idées ? »" }));
   if (onglet === "plats" && items.length) {
     const choisis = items.filter((i) => i.semaine);
@@ -1273,7 +1268,7 @@ function montrer(id) {
 
 function demarrer(utilisateur) {
   ecoutes.forEach((stop) => stop());
-  ecoutes = []; donnees = {}; membres = {}; themes = {}; titres = {}; photos = {}; humeur.setMembres([]); recherche = {}; sagasOuvertes = new Set();
+  ecoutes = []; donnees = {}; membres = {}; themes = {}; photos = {}; humeur.setMembres([]); recherche = {}; sagasOuvertes = new Set();
   repas.arreter(); photojour.arreter(); onglet = "notes";
   cadeaux.setPersonnes([]); cadeaux.setIdees([]); cadeaux.fermerPersonne();
   moi = utilisateur;
@@ -1286,11 +1281,9 @@ function demarrer(utilisateur) {
   const fusion = () => { const m = new Map([...partagees, ...miennes].map((i) => [i.id, i])); cadeaux.setIdees([...m.values()]); afficher(); };
   ecoutes.push(store.ecouterSi("idees", "secret", false, (l) => { partagees = l; fusion(); }, erreur));
   ecoutes.push(store.ecouterSi("idees", "auteur", moi.uid, (l) => { miennes = l; fusion(); }, erreur));
-  // Le ménage est rangé dans "reglages" (voir menage.js) : on n'y prend que ses documents.
-  const suivre = (col, cb, err) => (col === "menage" ? store.ecouterSi("reglages", "type", "menage", cb, err) : store.ecouter(col, cb, err));
   const collections = new Set(Object.keys(RUBRIQUES).filter((k) => !RUBRIQUES[k].special).map(colDe));
   for (const col of collections)
-    ecoutes.push(suivre(col, (items) => {
+    ecoutes.push(store.ecouter(col, (items) => {
       const premier = !donnees[col];
       donnees[col] = items;
       afficher(premier && colDe(onglet) === col);
@@ -1298,7 +1291,6 @@ function demarrer(utilisateur) {
   ecoutes.push(store.ecouter("membres", (l) => {
     membres = Object.fromEntries(l.filter((m) => m.nom).map((m) => [m.id, m.nom]));
     themes = Object.fromEntries(l.filter((m) => m.theme).map((m) => [m.id, m.theme]));
-    titres = Object.fromEntries(l.map((m) => [m.id, m.titre]));
     photos = Object.fromEntries(l.filter((m) => estPhoto(m.photo)).map((m) => [m.id, m.photo]));
     humeur.setMembres(l);
     if (themes[moi.uid]) localStorage.setItem("nous2-mon-theme", themes[moi.uid]);
@@ -1364,15 +1356,6 @@ sorties.init({ el, avatar, prenom, toast, ecrire, demander, ouvrirFeuille, ferme
   estNouveau: (i) => estNouveau("sorties", i),
 });
 
-menage.init({ el, avatar, prenom, couleur, dateCourte, simplifier, toast, ecrire, demander, ouvrirFeuille, fermerFiche,
-  moi: () => moi,
-  // Nous deux, dans le même ordre sur les deux téléphones.
-  personnes: () => [...new Set([moi.uid, ...Object.keys(membres)])].sort(),
-  liste: () => donnees.menage || [],
-  estNouveau: (i) => estNouveau("menage", i),
-  titre: (uid) => titres[uid],
-});
-
 appareil.init({ el });
 photojour.init({ el, avatar, prenom, toast, ecrire, demander, ouvrirFeuille, fermerFiche, ouvrirGrand, estPhoto, jourParis: coeur.jourParis,
   fermerGrand: () => grand.close(),
@@ -1394,7 +1377,7 @@ endroits.init({ el, dessin, avatar, prenom, etoiles, toast, ecrire, demander, ou
 
 annee.init({ el, avatar, prenom, etoiles, estVu, genresDe, aujourdhui: coeur.jourParis,
   personnes: () => [...new Set([moi.uid, ...Object.keys(membres)])].sort(),
-  donnees: () => Object.fromEntries(["restos", "plats", "films", "series", "sorties", "envies", "menage"].map((cle) => [cle, itemsDe(cle)])),
+  donnees: () => Object.fromEntries(["restos", "plats", "films", "series", "sorties", "envies"].map((cle) => [cle, itemsDe(cle)])),
 });
 
 noter.init({ el, avatar, prenom, ecrire, estVu, genresDe, moi: () => moi });
