@@ -19,6 +19,7 @@ HTML/CSS/JS sans compilation, Supabase pour les comptes et les données, GitHub 
 - `demenagement.js` et `supabase/functions/demenagement/` : passage depuis Firebase, à retirer quand vous l'aurez fait tous les deux.
 - `notifs.js` et `supabase/functions/notifier/` : les notifications sur les téléphones. La base les déclenche (trigger `push_prevenir`) ; pour tout couper : `update push_reglages set actif = false`.
 - `.github/workflows/visite.yml` : une petite visite par jour, pour que le projet Supabase gratuit ne se mette pas en pause.
+- `android/` : la petite app Android du widget d'écran d'accueil : humeur, photo du jour et « J'arrive » de l'autre. Elle lit seulement. `android/construire.sh` fabrique le fichier à installer ; la clé de signature est gardée hors du dépôt.
 
 ## Bon à savoir
 
