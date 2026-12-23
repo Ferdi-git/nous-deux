@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="nom">Nous Deux, widget</string>
+  <string name="description">La photo, l\'humeur et les « J\'arrive » de ta moitié</string>
+  <style name="Theme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+    <item name="android:colorAccent">#d6456f</item>
+    <item name="android:windowBackground">#fbf3f1</item>
+    <item name="android:statusBarColor">#fbf3f1</item>
+    <item name="android:windowLightStatusBar">true</item>
+  </style>
+</resources>

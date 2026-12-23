@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background"
+  android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/fond" android:clipToOutline="true">
+  <ImageView android:id="@+id/photo" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:visibility="gone" />
+  <ImageView android:id="@+id/ombre" android:layout_width="match_parent" android:layout_height="130dp" android:layout_gravity="bottom" android:src="@drawable/ombre" android:scaleType="fitXY" android:visibility="gone" />
+  <TextView android:id="@+id/grand" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingBottom="44dp" android:gravity="center" android:textSize="46sp" android:text="♥" android:textColor="#ffffff" />
+  <TextView android:id="@+id/arrive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="10dp" android:layout_marginEnd="10dp"
+    android:background="@drawable/pastille" android:paddingHorizontal="12dp" android:paddingVertical="6dp" android:textColor="#2b2226" android:textStyle="bold" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" android:visibility="gone" />
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:gravity="center_vertical" android:paddingStart="14dp" android:paddingEnd="10dp" android:paddingBottom="10dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+      <TextView android:id="@+id/nom" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#ffffff" android:textStyle="bold" android:textSize="17sp" android:maxLines="1" android:ellipsize="end" android:text="Nous Deux" />
+      <TextView android:id="@+id/detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#f2ffffff" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+    <TextView android:id="@+id/partir" android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:background="@drawable/pastille" android:text="🏠" android:textSize="21sp" android:contentDescription="Dire que j'arrive" android:visibility="gone" />
+  </LinearLayout>
+</FrameLayout>
