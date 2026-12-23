@@ -7,10 +7,12 @@ const SITE = "https://ferdi-git.github.io/nous-deux/";
 const base = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 // Jamais le nom d'un cadeau ici : la notification s'affiche sur l'écran verrouillé.
-const MESSAGES: Record<string, (nom: string, emoji: string) => { titre: string; texte: string }> = {
+const MESSAGES: Record<string, (nom: string, emoji: string, minutes: number, texte: string) => { titre: string; texte: string }> = {
   photo: (nom) => ({ titre: `📷 La photo du jour de ${nom}`, texte: "Touche pour la voir." }),
   humeur: (nom, emoji) => ({ titre: `${emoji} L'humeur de ${nom}`, texte: "Et toi, comment tu te sens ?" }),
   cadeau: (nom) => ({ titre: `🎁 ${nom} a ajouté une idée cadeau`, texte: "À voir dans l'onglet Cadeaux." }),
+  arrive: (nom, _, minutes, texte) => ({ titre: `🏠 ${nom} arrive dans ${minutes} min`, texte: texte ? `« ${texte} »` : "Touche pour répondre." }),
+  reponse: (nom, _, __, texte) => ({ titre: `💬 ${nom} t'a répondu`, texte: texte || "Touche pour voir." }),
 };
 
 const reponse = (corps: unknown, status = 200) => Response.json(corps, { status });
@@ -28,8 +30,8 @@ Deno.serve(async (req) => {
     return e ? reponse({ erreur: "clés non enregistrées" }, 500) : reponse({ cles: "créées" });
   }
 
-  const { type, uid, nom, emoji } = await req.json();
-  const message = Object.hasOwn(MESSAGES, type) && uid ? MESSAGES[type](nom || "Ton amour", emoji || "💗") : null;
+  const { type, uid, nom, emoji, minutes, texte } = await req.json();
+  const message = Object.hasOwn(MESSAGES, type) && uid ? MESSAGES[type](nom || "Ton amour", emoji || "💗", minutes || 0, texte || "") : null;
   if (!message) return reponse({ erreur: "message inconnu" }, 400);
 
   const { data: abonnes, error: e2 } = await base.from("push_abonnements").select("*").neq("uid", uid);

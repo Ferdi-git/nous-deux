@@ -5,6 +5,7 @@ export const init = (outils) => { c = outils; };
 
 const dialogue = Object.assign(document.createElement("dialog"), { className: "appareil" });
 document.body.append(dialogue);
+const DEUX = "nous2-camera-deux";          // « des deux côtés » : une photo avec chaque caméra, le selfie en médaillon
 const CLE = "nous2-camera";                 // la dernière caméra choisie : "user" (selfie) ou "environment" (arrière)
 let flux = null, demande = 0;               // demande : ignore une caméra qui répond après la fermeture
 
@@ -19,6 +20,7 @@ dialogue.addEventListener("close", arreter);
 export function ouvrir({ surPhoto, surGalerie }) {
   const { el } = c;
   let cote = localStorage.getItem(CLE) === "user" ? "user" : "environment";
+  let deux = localStorage.getItem(DEUX) === "1", premiere = null;    // premiere : la photo déjà prise, en attente de l'autre côté
   const video = el("video", { autoplay: true, muted: true, playsInline: true });
   const message = el("p", { hidden: true });
   const fermer = () => { arreter(); dialogue.close(); };
@@ -26,6 +28,20 @@ export function ouvrir({ surPhoto, surGalerie }) {
   const tourner = el("button", { type: "button", className: "rond", ariaLabel: "Changer de caméra", textContent: "🔄" });
   const galerie = el("button", { type: "button", className: "rond", ariaLabel: "Choisir dans la galerie", textContent: "🖼️",
     onclick: () => { fermer(); surGalerie(); } });
+
+  const option = el("button", { type: "button", className: "deux-cotes", textContent: "🤳 Des deux côtés", onclick: () => { deux = !deux; localStorage.setItem(DEUX, deux ? "1" : ""); dessinerOption(); } });
+  const dessinerOption = () => { option.classList.toggle("on", deux); option.ariaPressed = String(deux); };
+  dessinerOption();
+  const suite = el("div", { className: "suite-photo", hidden: true });
+  const finir = (toile) => { const image = toile.toDataURL("image/jpeg", 0.92); fermer(); surPhoto(image); };
+  // Assemble : la première photo en grand, la seconde en médaillon en haut à gauche.
+  function assembler(grande, petite) {
+    const t = grande.getContext("2d"), l = grande.width * 0.32, h = l * petite.height / petite.width, m = grande.width * 0.04, r = l * 0.14, b = grande.width * 0.009;
+    t.setTransform(1, 0, 0, 1, 0, 0);
+    t.fillStyle = "#fff"; t.beginPath(); t.roundRect(m - b, m - b, l + 2 * b, h + 2 * b, r + b); t.fill();
+    t.save(); t.beginPath(); t.roundRect(m, m, l, h, r); t.clip(); t.drawImage(petite, m, m, l, h); t.restore();
+    return grande;
+  }
 
   async function demarrer() {
     arreter();
@@ -47,6 +63,7 @@ export function ouvrir({ surPhoto, surGalerie }) {
       message.textContent = e.name === "NotAllowedError"
         ? "L'appareil photo est bloqué. Autorise-le dans les réglages du téléphone, ou choisis une photo avec 🖼️."
         : "L'appareil photo ne répond pas. Tu peux choisir une photo avec 🖼️.";
+      if (premiere) message.textContent = "L'autre caméra ne répond pas. Tu peux garder la première photo.";
       message.hidden = false;
     }
     if (n === demande) tourner.disabled = false;
@@ -67,14 +84,19 @@ export function ouvrir({ surPhoto, surGalerie }) {
     const t = toile.getContext("2d");
     if (cote === "user") { t.translate(toile.width, 0); t.scale(-1, 1); }
     t.drawImage(video, (L - l) / 2, (H - h) / 2, l, h, 0, 0, toile.width, toile.height);
-    const image = toile.toDataURL("image/jpeg", 0.92);
-    fermer();
-    surPhoto(image);
+    if (premiere) return finir(assembler(premiere, toile));
+    if (!deux) return finir(toile);
+    // La première est prise : on passe tout de suite à l'autre caméra.
+    premiere = toile;
+    cote = cote === "user" ? "environment" : "user";
+    option.hidden = true; suite.hidden = false; tourner.style.visibility = galerie.style.visibility = "hidden";
+    suite.replaceChildren(el("b", { textContent: cote === "user" ? "À ton tour, souris !" : "Et maintenant, ce que tu vois" }), el("button", { type: "button", textContent: "Garder la première seule", onclick: () => finir(premiere) }));
+    demarrer();
   };
 
   dialogue.replaceChildren(
     el("button", { type: "button", className: "rond fermer-appareil", ariaLabel: "Fermer", textContent: "✕", onclick: fermer }),
-    el("div", { className: "viseur" }, video, message),
+    el("div", { className: "viseur" }, video, message, option, suite),
     el("div", { className: "commandes" }, galerie, prendre, tourner));
   dialogue.onvisible = demarrer;
   dialogue.showModal();

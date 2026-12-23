@@ -10,12 +10,12 @@ export const init = (outils) => { c = outils; };
 const virgule = (n) => n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 const anneeDuJour = (j) => Number((j || "").slice(0, 4));            // "AAAA-MM-JJ"
 // L'année où on l'a vu, testé ou coché ; pour ce qui date d'avant ce repère, celle où on l'a ajouté.
-const anneeDe = (i) => new Date(i.vuLe || i.cree || 0).getFullYear();
+export const anneeDe = (i) => new Date(i.vuLe || i.cree || 0).getFullYear();
 const notesDe = (i) => c.personnes().map((uid) => i.ratings?.[uid] || 0);
 const moyenne = (i) => { const v = notesDe(i).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
 const nbNotes = (i) => notesDe(i).filter(Boolean).length;
 // Même ordre sur les deux téléphones : la moyenne, puis ce que vous avez noté tous les deux, puis le titre.
-const classer = (l) => l.filter(moyenne).sort((a, b) => moyenne(b) - moyenne(a) || nbNotes(b) - nbNotes(a) || (a.titre || "").localeCompare(b.titre || "", "fr"));
+export const classer = (l) => l.filter(moyenne).sort((a, b) => moyenne(b) - moyenne(a) || nbNotes(b) - nbNotes(a) || (a.titre || "").localeCompare(b.titre || "", "fr"));
 // Ce qui revient le plus dans une liste : [nom, nombre de fois], ou undefined.
 function plusFrequent(l) {
   const n = new Map();
@@ -52,7 +52,7 @@ export function annees() {
   const toutes = [...[...d.restos, ...d.plats, ...d.films, ...d.series, ...d.envies].map(anneeDe), ...d.sorties.map((x) => anneeDuJour(x.jour))];
   return [...new Set(toutes)].filter((an) => an > 2000 && an <= cette && bilan(an).total).sort((a, b) => b - a);
 }
-// L'année mise en avant sur le Carnet : du 15 décembre au 15 janvier, sinon rien.
+// L'année mise en avant dans « Aujourd'hui » : du 15 décembre au 15 janvier, sinon rien.
 export function duMoment() {
   const [an, mois, jour] = c.aujourdhui().split("-").map(Number);
   const choisie = mois === 12 && jour >= 15 ? an : mois === 1 && jour <= 15 ? an - 1 : null;

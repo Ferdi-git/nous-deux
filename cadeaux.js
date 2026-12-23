@@ -19,6 +19,7 @@ export const setPersonnes = (l) => { personnes = l; };
 export const setIdees = (l) => { idees = l; };
 export const lesIdees = () => idees;
 export const fermerPersonne = () => { ouverte = null; vue = 0; tableau = null; };
+export const ouvrirPersonne = (id) => { ouverte = id; vue = 0; tableau = null; };
 export const dansUnTableau = () => !!tableau && vue !== 1;
 export const personneOuverte = () => personnes.find((p) => p.id === ouverte) || null;
 
@@ -322,7 +323,7 @@ function fichePersonne(p) {
   });
 }
 
-function ficheIdee(i, pers) {
+export function ficheIdee(i, pers) {
   const { el } = c;
   const p = pers || personnes.find((x) => x.id === i.personne);
   const moi = c.moi().uid;

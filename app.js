@@ -12,9 +12,21 @@ import * as notifs from "./notifs.js";
 import * as humeur from "./humeur.js";
 import * as annee from "./annee.js";
 import * as endroits from "./endroits.js";
+import * as aujourdhui from "./aujourdhui.js";
+import * as rechercher from "./recherche.js";
+import * as onglets from "./onglets.js";
+import * as copie from "./copie.js";
+import * as souvenirs from "./souvenirs.js";
+import * as film from "./film.js";
+import * as livre from "./livre.js";
+import * as prefere from "./prefere.js";
+import * as cesoir from "./cesoir.js";
+import * as ceremonie from "./ceremonie.js";
+import * as arrive from "./arrive.js";
 
 // Petits dessins (icônes des onglets et des rubriques vides). Ce sont des textes fixes, écrits ici.
 const ICONES = {
+  jour: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M12 17c-2.2-1.6-3.2-2.7-3.2-4a1.7 1.7 0 0 1 3.2-.8 1.7 1.7 0 0 1 3.2.8c0 1.3-1 2.4-3.2 4z" fill="currentColor" stroke="none"/></svg>',
   notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z M9 12h7M9 16h5"/></svg>',
   restos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M16 3c-2 2-2 7 0 9v9"/></svg>',
   films: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M10 9.5v6l5-3z" fill="currentColor"/></svg>',
@@ -38,6 +50,8 @@ const DESSINS = {
 
 // Pour ajouter une rubrique (séries, voyages…) : une entrée ici + son nom dans la table documents (dossier supabase/).
 const RUBRIQUES = {
+  // Aujourd'hui : la première page, qui réunit le reste (local : pas de collection à elle). Tout son code est dans aujourdhui.js.
+  jour:   { nom: "Aujourd'hui", titre: "Aujourd'hui", page: aujourdhui, local: true },
   notes:  { nom: "Notes", titre: "Nos notes", champs: [["titre", "Titre"], ["texte", "Texte", "textarea"]],
             nouveau: "Nouvelle note", vide: ["Pas encore de note", "Codes, idées cadeaux, listes de courses… tout ce qu'on veut garder à deux.", "Écrire une note"] },
   restos: { nom: "Restos", titre: "Nos restos", notes: true, filtres: ["À tester", "Testés"], champs: [["titre", "Nom du resto"], ["details", "Lieu"], ["commentaire", "Commentaire", "textarea"]],
@@ -46,7 +60,7 @@ const RUBRIQUES = {
   // et la liste de courses rassemble leurs ingrédients.
   plats:  { nom: "Plats maison", titre: "Nos plats maison", notes: true, dessin: "restos", filtres: ["Semaine", "Les autres"], premier: (i) => !!i.semaine,
             rienPremier: "Aucun plat prévu cette semaine. Touche « Cette semaine ? » sur un plat.",
-            champs: [["titre", "Nom du plat"], ["ingredients", "Ingrédients (un par ligne)", "textarea"], ["commentaire", "Commentaire", "textarea"]],
+            champs: [["titre", "Nom du plat"], ["lien", "Lien de la recette (facultatif)"], ["ingredients", "Ingrédients (un par ligne)", "textarea"], ["commentaire", "Commentaire", "textarea"]],
             nouveau: "Nouveau plat", vide: ["Aucun plat pour l'instant", "Ajoutez les plats que vous cuisinez, choisissez ceux de la semaine, et la liste de courses se fait toute seule.", "Ajouter un plat"] },
   // Sorties : calendrier des jours où l'on mange dehors, avec une limite par mois. Tout son code est dans sorties.js.
   sorties: { nom: "Sorties", titre: "Nos sorties", page: sorties },
@@ -71,7 +85,7 @@ const RUBRIQUES = {
 
 const $ = (s) => document.querySelector(s);
 let moi = null;          // utilisateur connecté
-let onglet = "notes";     // l'app s'ouvre sur le Carnet
+let onglet = "jour";      // l'app s'ouvre sur « Aujourd'hui »
 let donnees = {};        // { rubrique: [éléments] }
 let membres = {};
 let themes = {};          // { uid: thème choisi }
@@ -82,13 +96,16 @@ const GROUPES = { notes: { nom: "Carnet", titre: "Notre carnet", rubs: ["notes",
                   restos: { nom: "Repas", titre: "Nos repas", rubs: ["restos", "plats", "sorties"] },
                   films: { nom: "Écrans", rubs: ["films", "series"] } };
 const groupeDe = (cle) => Object.keys(GROUPES).find((g) => GROUPES[g].rubs.includes(cle)) || null;
-let avantIdees = "notes";   // où revenir en quittant « Idées pour l'app »
+let avantIdees = "jour";   // où revenir en quittant « Idées pour l'app »
 let dernier = { notes: "notes", restos: "restos", films: "films" };   // dernière rubrique ouverte dans chaque groupe
 let tagChoisi = {};      // { rubrique: tag sélectionné au-dessus de la liste }
 // Série ou film ? Champ "serie" ; pour les anciens : type TMDB ou « Série » dans les détails.
 function estSerie(i) { return i.serie ?? (i.tmdbType === "tv" || /s[ée]rie/i.test(i.details || "")); }
 // Les genres de TMDB, réunis en 6 catégories. Un film peut aussi avoir été rangé à la main dans l'animation.
 const genresDe = (i) => tmdb.enCategories([...(i.genres || []), ...(i.animation ? ["Animation"] : [])]);
+// Les onglets qu'on peut déplacer ou cacher (onglets.js) : une rubrique seule, ou un groupe.
+const TOUS_ONGLETS = Object.keys(RUBRIQUES).filter((cle) => !RUBRIQUES[cle].horsBarre && cle !== "jour" && (!groupeDe(cle) || GROUPES[cle]));
+const nomOnglet = (cle) => GROUPES[cle]?.nom || RUBRIQUES[cle].nom;
 const colDe = (cle) => RUBRIQUES[cle]?.col || cle;
 const itemsDe = (cle) => { const r = RUBRIQUES[cle]; const l = donnees[colDe(cle)] || []; return r?.garde ? l.filter(r.garde) : l; };
 // Tri des listes notées, gardé sur le téléphone : "note", "az" ou "date".
@@ -470,14 +487,15 @@ function ouvrirCourses() {
 // Aller à un élément (après « Rangée dans Séries » par ex.) : change d'onglet, montre la carte et la fait briller.
 function allerA(cle, titre) {
   marquerVu(onglet); cadeaux.fermerPersonne();
-  onglet = cle; filtre[cle] = 0; recherche[cle] = ""; pasNote[cle] = false; genreChoisi[cle] = null;
+  onglet = cle; filtre[cle] = 0; tagChoisi[cle] = null; recherche[cle] = ""; pasNote[cle] = false; genreChoisi[cle] = null;
   $("#recherche").dataset.pour = "";
   let essais = 0;
   const chercher = () => {
     const item = itemsDe(cle).filter((i) => i.titre === titre).sort((a, b) => (b.cree || 0) - (a.cree || 0))[0];
     if (item?.saga?.id) sagasOuvertes.add(cleSaga(item.saga));
     afficher(true);
-    const carte = [...document.querySelectorAll("#liste .carte")].find((c) => c.querySelector("h2")?.textContent === titre && !c.classList.contains("saga"));
+    if (cle === "endroits" && item) return endroits.ouvrir(item);   // sur la carte, on montre la fiche
+    const carte = [...document.querySelectorAll("#liste .carte")].find((c) => c.querySelector("h2, .titre")?.textContent === titre && !c.classList.contains("saga"));
     if (carte) { carte.scrollIntoView({ behavior: "smooth", block: "center" }); carte.classList.add("eclair"); setTimeout(() => carte.classList.remove("eclair"), 2400); }
     else if (essais++ < 10) setTimeout(chercher, 300);   // le temps que l'ajout arrive
   };
@@ -507,7 +525,7 @@ function afficher(animer = false) {
   if (monGroupe) dernier[monGroupe] = onglet;
   coeur.appliquerTheme(monTheme());
   const lesNouveaux = (g) => (g === "cadeaux" ? [...(donnees.cadeaux || []), ...cadeaux.lesIdees()] : itemsDe(g));
-  const boutons = Object.entries(RUBRIQUES).filter(([cle, { horsBarre }]) => !horsBarre && (!groupeDe(cle) || GROUPES[cle])).map(([cle, { nom }]) => {
+  const boutons = ["jour", ...onglets.visibles(TOUS_ONGLETS)].map((cle) => {
     const groupe = GROUPES[cle]?.rubs || [cle];
     const actif = groupe.includes(onglet);
     const b = el("button", { type: "button", className: actif ? "actif" : "",
@@ -516,8 +534,8 @@ function afficher(animer = false) {
         marquerVu(onglet); cadeaux.fermerPersonne(); onglet = GROUPES[cle] ? dernier[cle] : cle; scrollTo(0, 0); afficher(true);
       } });
     b.innerHTML = ICONES[cle];
-    b.append(GROUPES[cle]?.nom || nom);
-    const nouv = groupe.some((g) => g !== onglet && lesNouveaux(g).some((i) => estNouveau(g, i))) || (cle === "restos" && repas.aMoiDeVoter());
+    b.append(nomOnglet(cle));
+    const nouv = groupe.some((g) => g !== onglet && lesNouveaux(g).some((i) => estNouveau(g, i))) || (cle === "restos" && repas.aMoiDeVoter()) || (cle === "jour" && arrive.aMoi());
     if (!actif && nouv) b.append(el("i", { className: "point", ariaLabel: "nouveau" }));
     return b;
   });
@@ -649,12 +667,7 @@ function afficher(animer = false) {
   const cartes = onglet === "films" && !cherche && !pasNote[onglet] && !genreChoisi[onglet] ? avecSagas(visibles, comparer) : visibles.map((i, n) => carte(onglet, i, n));
   // Restos : bouton « Ce soir, on mange quoi ? » (notes d'envie) en haut de la liste.
   const enTete = [];
-  if (onglet === "notes") enTete.push(photojour.bloc());
-  if (onglet === "notes") enTete.push(...notifs.invitation());
-  // Fin d'année : le bilan, en haut du Carnet.
-  const anBilan = onglet === "notes" ? annee.duMoment() : null;
-  if (anBilan) enTete.push(el("button", { type: "button", className: "bouton-annee", onclick: () => annee.ouvrir(anBilan) }, el("span", { textContent: "✨" }),
-    el("span", {}, el("b", { textContent: `Votre année ${anBilan}` }), el("small", { textContent: "Vos restos, vos films et vos goûts en commun" }))));
+  if (onglet === "films" && cesoir.etat()) enTete.push(aujourdhui.ligne(cesoir.etat()));
   if (onglet === "appli" && items.length) enTete.push(el("p", { className: "bandeau-claude", textContent: "✅ Claude voit chaque idée. Il suffit de lui demander « quoi de neuf dans les idées ? »" }));
   if (onglet === "plats" && items.length) {
     const choisis = items.filter((i) => i.semaine);
@@ -953,7 +966,8 @@ function demander({ titre, texte, oui, non = "Annuler" }) {
   });
 }
 
-function ouvrirFiche(cle, item) {
+// depart : valeurs déjà connues pour un nouvel élément (ex. le lien d'une recette partagée).
+function ouvrirFiche(cle, item, depart = {}) {
   const r = RUBRIQUES[cle];
   const col = colDe(cle);   // la collection (Films et Séries partagent "films")
   const saisies = {};
@@ -961,12 +975,39 @@ function ouvrirFiche(cle, item) {
   let note = ancienneNote;
 
   const champs = r.champs.map(([nom, libelle, type]) => {
-    const s = el(type === "textarea" ? "textarea" : "input", { value: item?.[nom] || "", required: nom === "titre" });
+    const s = el(type === "textarea" ? "textarea" : "input", { value: item?.[nom] || depart[nom] || "", required: nom === "titre" });
     if (type === "textarea") s.rows = cle === "notes" || cle === "appli" ? 9 : nom === "ingredients" ? 6 : 3;
     if (nom === "ingredients") s.placeholder = "pâtes\n2 courgettes\ncrème fraîche";
+    if (nom === "lien") Object.assign(s, { type: "text", inputMode: "url", placeholder: "https://…", autocomplete: "off", maxLength: 1000 });
     saisies[nom] = s;
     return el("label", {}, libelle, s);
   });
+
+  // Plats : le lien d'une recette remplit le nom et les ingrédients (fonction « recette » dans Supabase, qui lit la page).
+  if (cle === "plats") {
+    const etat = el("small", { className: "sous", role: "status", hidden: true });
+    const dire = (t, attente) => { etat.textContent = t; etat.hidden = !t; etat.classList.toggle("chargeur", !!attente); };
+    const lire = async () => {
+      const lien = saisies.lien.value.trim().match(/https?:\/\/\S+/)?.[0];
+      if (!lien) return dire("Colle d'abord l'adresse de la recette.");
+      remplir.disabled = true; dire("Je lis la recette…", true);
+      const { data, error } = await store.sb.functions.invoke("recette", { body: { lien } }).catch((e) => ({ error: e }));
+      remplir.disabled = false;
+      if (error || !data?.ingredients?.length) return dire({ "sans-recette": "Je ne trouve pas de recette sur cette page. Le lien est gardé, tu peux écrire les ingrédients.", refuse: "Ce site ne me laisse pas lire sa page. Le lien est gardé, tu peux écrire les ingrédients." }[data?.erreur] || "Je n'arrive pas à lire cette page. Vérifie le lien et le réseau.");
+      saisies.lien.value = lien;
+      if (!saisies.titre.value.trim()) saisies.titre.value = tmdb.nettoyer(data.titre);
+      // On complète, sans effacer ce qui est déjà écrit.
+      const deja = saisies.ingredients.value.split("\n").map((l) => l.trim()).filter(Boolean), connus = new Set(deja.map(simplifier));
+      saisies.ingredients.value = [...deja, ...data.ingredients.filter((l) => !connus.has(simplifier(l)))].join("\n");
+      const infos = [data.temps && `⏱ ${data.temps}`, data.portions && `🍽 ${data.portions}`].filter(Boolean).join(" · ");
+      if (infos && !saisies.commentaire.value.trim()) saisies.commentaire.value = infos;
+      dire(`${data.ingredients.length} ingrédients trouvés ♥`);
+    };
+    const remplir = el("button", { type: "button", textContent: "✨ Remplir depuis le lien", onclick: lire });
+    const lienSur = /^https?:\/\//.test(item?.lien || "") ? el("a", { href: item.lien, target: "_blank", rel: "noopener", className: "lien-tmdb", textContent: "Ouvrir la recette ›" }) : null;
+    champs.splice(2, 0, el("div", { className: "groupe" }, remplir, etat, lienSur));
+    if (!item && depart.lien) setTimeout(lire);
+  }
 
   // Films / séries : Film ou Série ? (TMDB le devine quand on choisit une suggestion.)
   let caseSerie = null, blocSerie = null;
@@ -1239,8 +1280,8 @@ function ouvrirProfil() {
       if (onglet !== "appli") avantIdees = onglet;
       onglet = "appli"; scrollTo(0, 0); afficher(true);
     } }, el("span", { textContent: "💡 Idées pour l'app" }), nouvelles ? el("span", { className: "nouveau", textContent: "nouveau" }) : el("span", { className: "compte", textContent: itemsDe("appli").length }), "›"),
-    ...annee.annees().slice(0, 3).map((an) => el("button", { type: "button", className: "lien-idees", onclick: () => { annuler(); annee.ouvrir(an); } },
-      el("span", { textContent: `✨ Votre année ${an}` }), "›")),
+    ...[["🎞️ Nos souvenirs", souvenirs.ouvrir], ["🧭 Mes onglets", onglets.ouvrir], ["💾 Garder une copie", copie.ouvrir]].map(([nom, faire]) =>
+      el("button", { type: "button", className: "lien-idees", onclick: () => { annuler(); faire(); } }, el("span", { textContent: nom }), "›")),
     el("div", { className: "actions" },
       el("button", { type: "button", textContent: "Annuler", onclick: annuler }),
       el("button", { className: "principal", textContent: "Enregistrer" })),
@@ -1269,7 +1310,8 @@ function montrer(id) {
 function demarrer(utilisateur) {
   ecoutes.forEach((stop) => stop());
   ecoutes = []; donnees = {}; membres = {}; themes = {}; photos = {}; humeur.setMembres([]); recherche = {}; sagasOuvertes = new Set();
-  repas.arreter(); photojour.arreter(); onglet = "notes";
+  for (const m of [repas, photojour, prefere, cesoir, ceremonie, arrive]) m.arreter();
+  onglet = "jour"; onglets.setMembres([]); film.fermer();
   cadeaux.setPersonnes([]); cadeaux.setIdees([]); cadeaux.fermerPersonne();
   moi = utilisateur;
   fiche.close(); grand.close(); $("#noter").close(); annee.fermer();
@@ -1281,7 +1323,7 @@ function demarrer(utilisateur) {
   const fusion = () => { const m = new Map([...partagees, ...miennes].map((i) => [i.id, i])); cadeaux.setIdees([...m.values()]); afficher(); };
   ecoutes.push(store.ecouterSi("idees", "secret", false, (l) => { partagees = l; fusion(); }, erreur));
   ecoutes.push(store.ecouterSi("idees", "auteur", moi.uid, (l) => { miennes = l; fusion(); }, erreur));
-  const collections = new Set(Object.keys(RUBRIQUES).filter((k) => !RUBRIQUES[k].special).map(colDe));
+  const collections = new Set(Object.keys(RUBRIQUES).filter((k) => !RUBRIQUES[k].special && !RUBRIQUES[k].local).map(colDe));
   for (const col of collections)
     ecoutes.push(store.ecouter(col, (items) => {
       const premier = !donnees[col];
@@ -1292,11 +1334,11 @@ function demarrer(utilisateur) {
     membres = Object.fromEntries(l.filter((m) => m.nom).map((m) => [m.id, m.nom]));
     themes = Object.fromEntries(l.filter((m) => m.theme).map((m) => [m.id, m.theme]));
     photos = Object.fromEntries(l.filter((m) => estPhoto(m.photo)).map((m) => [m.id, m.photo]));
-    humeur.setMembres(l);
+    humeur.setMembres(l); onglets.setMembres(l);
     if (themes[moi.uid]) localStorage.setItem("nous2-mon-theme", themes[moi.uid]);
     afficher();
   }, erreur));
-  repas.suivre();
+  suivreLeJour(); arrive.suivre();
   ecoutes.push(store.ecouterDoc("reglages", "courses", (d) => {
     courses = { coches: Array.isArray(d.coches) ? d.coches : [], extra: Array.isArray(d.extra) ? d.extra : [] };
     afficher(); redessinerCourses?.();
@@ -1306,8 +1348,21 @@ function demarrer(utilisateur) {
   chargerVisites();
   montrer("app");
   afficher();
+  ouvrirDepuisAdresse();
   photojour.ouvrirApp();
   notifs.synchroniser();
+}
+
+// Ce qui change chaque jour (ou chaque mois, chaque saison).
+function suivreLeJour() { for (const m of [repas, prefere, cesoir, ceremonie]) m.suivre(); }
+
+// L'app ouverte par « Partager » d'une autre app, ou par un raccourci de l'icône (Android, voir manifest.webmanifest).
+function ouvrirDepuisAdresse() {
+  if (!location.search) return;
+  const partage = rechercher.lirePartage(location.search), quoi = new URLSearchParams(location.search).get("ouvrir");
+  history.replaceState(null, "", location.pathname);          // sinon un rechargement recommencerait
+  if (partage) rechercher.ajouter(partage);
+  else ({ ajouter: () => rechercher.ajouter(), arrive: arrive.ouvrir, recherche: rechercher.ouvrir })[quoi]?.();
 }
 
 // Quand on quitte l'app, la rubrique ouverte compte comme vue.
@@ -1327,7 +1382,7 @@ repas.init({ el, avatar, prenom, toast, ecrire, ouvrirFeuille, fermerFiche, jour
 // et au retour de l'app au premier plan (l'iPhone met les minuteurs en pause quand l'app est en arrière-plan).
 function nouveauJour() {
   if (!moi) return;
-  repas.suivre();
+  suivreLeJour();
   photojour.suivre();
   afficher();
 }
@@ -1344,7 +1399,7 @@ setInterval(() => { if (coeur.jourParis() !== jourVu) { jourVu = coeur.jourParis
 for (const ev of ["visibilitychange", "pageshow", "focus"]) addEventListener(ev, () => {
   if (document.hidden) return;
   if (coeur.jourParis() !== jourVu) { jourVu = coeur.jourParis(); nouveauJour(); }
-  else if (moi) repas.suivre();
+  else if (moi) suivreLeJour();
   if (moi && ev === "visibilitychange") photojour.ouvrirApp();
   reveilMinuit();
 });
@@ -1393,6 +1448,81 @@ cadeaux.init({
   estNouveau: (i) => estNouveau("cadeaux", i),
   rafraichir: (animer) => afficher(animer),
 });
+// ---------- Aujourd'hui, et ce qui va avec ----------
+const commun = { el, avatar, prenom, toast, ecrire, autreUid, ouvrirFeuille, fermerFiche, estPhoto, jourParis: coeur.jourParis, moi: () => moi,
+  rafraichir: () => { if (moi) afficher(); } };
+
+// Les lignes d'« Aujourd'hui », de la plus pressée à la plus tranquille.
+function lignesDuJour() {
+  const jour = coeur.jourParis(), l = [], r = repas.etat();
+  l.push(arrive.ligne());
+  l.push({ icone: "🍽️", titre: "Ce soir, on mange quoi ?", sous: r.texte, point: r.tour, faire: repas.ouvrir });
+  const articles = articlesCourses(), reste = articles.filter((a) => !courses.coches.includes(a.cle)).length;
+  const plats = (donnees.plats || []).filter((i) => i.semaine).map((i) => i.titre);
+  if (articles.length || plats.length) l.push({ icone: "🛒", titre: reste ? `${reste} article${reste > 1 ? "s" : ""} à acheter` : articles.length ? "Tout est acheté ✓" : "Liste de courses", sous: plats.length ? "Cette semaine : " + plats.join(", ") : "Liste de courses", faire: ouvrirCourses });
+  l.push(cesoir.etat());
+  const s = [...(donnees.sorties || [])].filter((x) => x.jour >= jour).sort((a, b) => a.jour.localeCompare(b.jour))[0];
+  if (s) l.push({ icone: "📅", titre: s.resto || "Une sortie", sous: s.jour === jour ? "C'est aujourd'hui !" : sorties.versDate(s.jour).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), faire: () => sorties.ouvrirJour(s.jour, s) });
+  l.push(ceremonie.etat());
+  const mois = film.duMoment(jour);
+  if (mois) l.push({ icone: "🎞️", titre: "Le film du mois est prêt", sous: "Vos photos de " + film.nomMois(mois), faire: () => film.ouvrir(mois) });
+  l.push({ icone: "💞", titre: "Nos souvenirs", sous: "Humeurs, films du mois, livre de l'année", faire: souvenirs.ouvrir });
+  return l.filter(Boolean);
+}
+aujourdhui.init({ ...commun, ouvrirHumeur: humeur.ouvrir, humeur: humeur.texte, bulle: humeur.bulle, photos: photojour.bloc, lignes: lignesDuJour,
+  rechercher: rechercher.ouvrir, ajouter: () => rechercher.ajouter(),
+  arrivees: arrive.cartes, cartes: () => [prefere.bloc()],
+  annonces: () => {
+    const an = annee.duMoment();   // fin d'année : le bilan, en haut
+    return [...notifs.invitation(), ...(an ? [el("button", { type: "button", className: "bouton-annee", onclick: () => annee.ouvrir(an) }, el("span", { textContent: "✨" }),
+      el("span", {}, el("b", { textContent: `Votre année ${an}` }), el("small", { textContent: "Vos restos, vos films et vos goûts en commun" })))] : [])];
+  },
+});
+for (const m of [film, prefere, arrive]) m.init(commun);
+onglets.init({ ...commun, tous: () => TOUS_ONGLETS.map((cle) => ({ cle, nom: nomOnglet(cle), icone: () => dessin(ICONES[cle], { className: "icone-onglet" }) })) });
+cesoir.init({ ...commun, agrandir, genresDe, films: () => itemsDe("films").filter((f) => !estVu(f)) });
+
+// Tout ce qu'on peut retrouver avec « Rechercher partout ».
+function toutesLesFiches() {
+  const vers = (cle, icone, ou, plus = () => ({})) => itemsDe(cle).map((i) => ({ icone, ou, titre: i.titre || "Sans titre", texte: [i.texte, i.details, i.commentaire, i.ingredients, ...(i.tags || [])].join(" "), sous: i.details || i.texte || i.commentaire || "", ouvrir: () => ouvrirFiche(cle, i), ...plus(i) }));
+  const nomPersonne = (id) => (donnees.cadeaux || []).find((p) => p.id === id)?.nom || "";
+  return [...vers("notes", "📝", "Notes"), ...vers("envies", "✅", "À faire", (i) => ({ sous: i.fait ? "Fait" : "" })), ...vers("restos", "🍽️", "Restos", (i) => ({ icone: i.emoji || "🍽️" })), ...vers("plats", "🍳", "Plats", (i) => ({ icone: i.emoji || "🍳", sous: lignesIngredients(i).join(", ") })),
+    ...vers("films", "🎬", "Films", (i) => ({ image: i.poster })), ...vers("series", "📺", "Séries", (i) => ({ image: i.poster })),
+    ...vers("endroits", "📍", "Endroits", (i) => ({ icone: i.emoji || "📍", sous: i.lieu || "", texte: `${i.lieu} ${i.commentaire}`, ouvrir: () => endroits.ouvrir(i) })),
+    ...(donnees.sorties || []).filter((s) => s.resto).map((s) => ({ icone: "📅", ou: "Sorties", titre: s.resto, texte: s.note, sous: sorties.versDate(s.jour).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }), ouvrir: () => sorties.ouvrirJour(s.jour, s) })),
+    ...cadeaux.lesIdees().map((i) => ({ icone: i.emoji || "🎁", ou: "Cadeaux", titre: i.titre || "Idée", texte: `${i.note} ${i.lieu}`, sous: nomPersonne(i.personne), ouvrir: () => cadeaux.ficheIdee(i) })),
+    ...(donnees.cadeaux || []).map((p) => ({ icone: p.emoji || "🎁", ou: "Cadeaux", titre: p.nom || "", sous: "Ses idées cadeaux", ouvrir: () => { marquerVu(onglet); onglet = "cadeaux"; cadeaux.ouvrirPersonne(p.id); scrollTo(0, 0); afficher(true); } }))];
+}
+rechercher.init({ ...commun, allerA, fiches: toutesLesFiches, collection: colDe,
+  deja: (cle, titre) => itemsDe(cle).find((i) => simplifier(i.titre) === simplifier(titre)),
+  ajouterCourse: (t) => { if (!articlesCourses().some((a) => a.cle === simplifier(t))) sauverCourses({ extra: [...courses.extra, t] }); },
+  recette: (depart) => ouvrirFiche("plats", null, depart),
+});
+
+copie.init({ ...commun, iphone: /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+  donnees: () => ({ brut: { app: "Nous Deux", date: new Date().toISOString(), documents: store.tout() },
+    sections: [["Notes", itemsDe("notes")], ["À faire", itemsDe("envies")], ["Restos", itemsDe("restos")], ["Plats maison", itemsDe("plats")], ["Sorties", donnees.sorties || []], ["Films", itemsDe("films")], ["Séries", itemsDe("series")], ["Endroits", itemsDe("endroits")],
+      ...(donnees.cadeaux || []).map((p) => [`Cadeaux : ${p.nom || ""}`, cadeaux.lesIdees().filter((i) => i.personne === p.id)])] }) });
+
+// Ce qui s'est passé dans une année : pour la cérémonie et pour le livre.
+const endroitsDe = (an) => itemsDe("endroits").filter((e) => e.vu && (e.jour ? Number(e.jour.slice(0, 4)) : annee.anneeDe(e)) === an);
+ceremonie.init({ ...commun, nommes: (an) => {
+  const b = annee.bilan(an);
+  return [["restos", "Le resto de l'année", b.restos], ["films", "Le film de l'année", b.films], ["series", "La série de l'année", b.series], ["plats", "Le plat maison de l'année", b.plats], ["endroits", "L'endroit de l'année", endroitsDe(an)], ["envies", "Le moment de l'année", b.envies]]
+    .map(([cle, nom, l]) => { const notes = annee.classer(l), tous = [...notes, ...l.filter((i) => !notes.includes(i))]; return { cle, nom, tous, nommes: tous.slice(0, 5) }; });
+} });
+souvenirs.init({ ...commun, infoHumeur: humeur.info, ligne: aujourdhui.ligne,
+  liens: () => {
+    const cette = Number(coeur.jourParis().slice(0, 4));
+    return [...annee.annees().slice(0, 3).map((an) => ({ icone: "✨", titre: `Votre année ${an}`, sous: "En chiffres et en images", faire: () => annee.ouvrir(an) })),
+      ...[cette, cette - 1].filter((an) => an === cette || annee.annees().includes(an)).map((an) => ({ icone: "📖", titre: `Le livre de ${an}`, sous: "Un PDF à garder ou à imprimer", faire: () => livre.ouvrir(an) }))];
+  } });
+const contenuLivre = (an) => {
+  const b = annee.bilan(an), titres = (l) => annee.classer(l).map((i) => i.titre);
+  return { noms: [...new Set([moi.uid, ...Object.keys(membres)])].sort().map(prenom).join(" et "), endroits: endroitsDe(an),
+    preferes: [["Endroits", endroitsDe(an).map((e) => e.titre)], ["Restos", titres(b.restos)], ["Films", titres(b.films)], ["Séries", titres(b.series)], ["Plats maison", titres(b.plats)], ["Ce qu'on a fait", b.envies.map((i) => i.titre)]] };
+};
+livre.init({ ...commun, contenu: contenuLivre });
 $("#btn-profil").onclick = ouvrirProfil;
 $("#btn-humeur").onclick = humeur.ouvrir;
 
