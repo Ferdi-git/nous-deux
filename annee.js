@@ -1,5 +1,5 @@
 // Notre année : le bilan de l'année en plein écran, façon Spotify Wrapped. On touche à droite pour avancer, à gauche pour revenir.
-// Rien n'est enregistré : tout est calculé à partir des restos, films, sorties, envies et tâches déjà dans l'app.
+// Rien n'est enregistré : tout est calculé à partir des restos, films, sorties et envies déjà dans l'app.
 // Les cadeaux n'y sont jamais (certains sont secrets).
 import { GRANDE } from "./tmdb.js";
 
@@ -23,14 +23,6 @@ function plusFrequent(l) {
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"))[0];
 }
 
-// La spécialité de quelqu'un : la tâche où il devance le plus l'autre. [tâche, nombre de fois], ou undefined.
-function specialite(menage, uid) {
-  const n = new Map();
-  for (const t of menage) { const x = n.get(t.tache) || [0, 0]; x[t.qui === uid ? 0 : 1]++; n.set(t.tache, x); }
-  const [tache, fois] = [...n].filter(([, [a, b]]) => a > b).sort(([ta, a], [tb, b]) => (b[0] - b[1]) - (a[0] - a[1]) || ta.localeCompare(tb, "fr"))[0] || [];
-  return tache && [tache, fois[0]];
-}
-
 // Tous les chiffres d'une année.
 export function bilan(an) {
   const d = c.donnees(), uids = c.personnes(), auj = c.aujourdhui();
@@ -38,28 +30,26 @@ export function bilan(an) {
   const restos = vus(d.restos), plats = vus(d.plats), films = vus(d.films), series = vus(d.series);
   const sorties = d.sorties.filter((s) => anneeDuJour(s.jour) === an && s.jour <= auj);
   const envies = d.envies.filter((i) => i.fait && anneeDe(i) === an);
-  const menage = d.menage.filter((t) => anneeDuJour(t.jour) === an);
   // Goûts : seulement ce que vous avez noté tous les deux.
   const aDeux = uids.length === 2 ? [...restos, ...plats, ...films, ...series].filter((i) => nbNotes(i) === 2)
     .map((i) => { const [a, b] = notesDe(i); return { i, a, b, ecart: Math.abs(a - b) }; }) : [];
   return {
-    an, restos, plats, films, series, sorties, envies, menage, aDeux,
+    an, restos, plats, films, series, sorties, envies, aDeux,
     topRestos: classer(restos).slice(0, 5), topFilms: classer(films).slice(0, 5), topSeries: classer(series).slice(0, 5),
     cantine: plusFrequent(sorties.map((s) => s.resto)),
     genre: plusFrequent([...films, ...series].flatMap(c.genresDe)),
     cuisine: plusFrequent(restos.flatMap((r) => r.tags || [])),
-    taches: uids.map((uid) => { const l = menage.filter((t) => t.qui === uid); return { uid, n: l.length, forte: specialite(menage, uid) }; }),
     accord: aDeux.length ? Math.round((1 - aDeux.reduce((s, x) => s + x.ecart, 0) / aDeux.length / 4) * 100) : null,
     desaccords: aDeux.filter((x) => x.ecart >= 1).sort((x, y) => y.ecart - x.ecart || x.i.titre.localeCompare(y.i.titre, "fr")).slice(0, 3),
     coupsDeCoeur: aDeux.filter((x) => x.a === 5 && x.b === 5).map((x) => x.i),
-    total: restos.length + plats.length + films.length + series.length + sorties.length + envies.length + menage.length,
+    total: restos.length + plats.length + films.length + series.length + sorties.length + envies.length,
   };
 }
 
 // Les années qui ont quelque chose à raconter, la plus récente d'abord.
 export function annees() {
   const d = c.donnees(), cette = Number(c.aujourdhui().slice(0, 4));
-  const toutes = [...[...d.restos, ...d.plats, ...d.films, ...d.series, ...d.envies].map(anneeDe), ...[...d.sorties, ...d.menage].map((x) => anneeDuJour(x.jour))];
+  const toutes = [...[...d.restos, ...d.plats, ...d.films, ...d.series, ...d.envies].map(anneeDe), ...d.sorties.map((x) => anneeDuJour(x.jour))];
   return [...new Set(toutes)].filter((an) => an > 2000 && an <= cette && bilan(an).total).sort((a, b) => b - a);
 }
 // L'année mise en avant sur le Carnet : du 15 décembre au 15 janvier, sinon rien.
@@ -101,8 +91,7 @@ function pages(b) {
     chiffre(b.films.length, b.films.length > 1 ? "films vus" : "film vu"),
     chiffre(b.series.length, b.series.length > 1 ? "séries vues" : "série vue"),
     chiffre(b.plats.length, b.plats.length > 1 ? "plats maison goûtés" : "plat maison goûté"),
-    chiffre(b.envies.length, b.envies.length > 1 ? "envies réalisées" : "envie réalisée"),
-    chiffre(b.menage.length, b.menage.length > 1 ? "tâches ménagères" : "tâche ménagère"))]);
+    chiffre(b.envies.length, b.envies.length > 1 ? "envies réalisées" : "envie réalisée"))]);
 
   if (b.topRestos.length) l.push(podium("À table", b.topRestos.length > 1 ? "Vos restos préférés" : "Votre resto préféré", b.topRestos,
     b.cantine?.[1] > 1 ? `Votre cantine : ${b.cantine[0]}, ${b.cantine[1]} sorties.` : ""));
@@ -114,15 +103,6 @@ function pages(b) {
     l.push(["", ...titre("Vos habitudes", "Ce qui revient toujours"),
       b.genre?.[1] > 1 ? gout("À l'écran", b.genre, (n) => `${n} films ou séries`) : null,
       b.cuisine?.[1] > 1 ? gout("Dans l'assiette", b.cuisine, (n) => `${n} restos`) : null]);
-  }
-
-  if (b.menage.length) {
-    const max = Math.max(...b.taches.map((t) => t.n)), seul = b.taches.filter((t) => t.n === max).length === 1;
-    const roi = b.taches.find((t) => t.n === max);
-    l.push(["", ...titre("Côté ménage", seul ? `${c.prenom(roi.uid)} prend la couronne` : "Égalité parfaite !"),
-      el("div", { className: "deux-annee" }, ...b.taches.map((t) => el("div", { className: "bloc-annee score-annee" },
-        el("i", { className: "couronne", textContent: seul && t === roi ? "👑" : "" }), c.avatar(t.uid), el("b", { textContent: t.n }), el("span", { textContent: c.prenom(t.uid) })))),
-      ...b.taches.filter((t) => t.forte).map((t) => el("p", { className: "note-annee", textContent: `La spécialité de ${c.prenom(t.uid)} : ${t.forte[0]}${t.forte[1] > 1 ? ` (${t.forte[1]} fois)` : ""}` }))]);
   }
 
   if (b.desaccords.length) l.push(["", ...titre("Chacun ses goûts", "Là, vous n'étiez pas d'accord"),
@@ -137,7 +117,7 @@ function pages(b) {
   const enCours = Number(c.aujourdhui().slice(0, 4)) === b.an;
   l.push(["centre", visages(), ...titre(`Nous deux, ${b.an}`, enCours ? "Et ce n'est pas fini ♥" : "Merci pour cette année ♥"),
     el("div", { className: "bloc-annee" }, ligne("Resto", b.topRestos[0]?.titre), ligne("Film", b.topFilms[0]?.titre), ligne("Série", b.topSeries[0]?.titre),
-      ligne("Sorties", b.sorties.length), ligne("Tâches", b.menage.length), ligne("Goûts en commun", b.accord !== null && b.accord + " %")),
+      ligne("Sorties", b.sorties.length), ligne("Goûts en commun", b.accord !== null && b.accord + " %")),
     enCours ? el("p", { className: "note-annee", textContent: "Le bilan se met à jour jusqu'au 31 décembre." }) : null]);
   return l;
 }
