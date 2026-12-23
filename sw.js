@@ -1,6 +1,6 @@
 // Garde l'app disponible hors ligne. Réseau d'abord, pour recevoir les mises à jour.
-const CACHE = "nous2-v52";
-const FICHIERS = ["./", "index.html", "style.css", "app.js", "cadeaux.js", "tmdb.js", "lieux.js", "sorties.js", "endroits.js", "carte.js", "noter.js", "photojour.js", "appareil.js", "notifs.js", "annee.js", "humeur.js", "coeur.js", "repas.js", "store.js", "supabase.js", "supabase-config.js", "demenagement.js",
+const CACHE = "nous2-v53";
+const FICHIERS = ["./", "index.html", "style.css", "app.js", "cadeaux.js", "tmdb.js", "lieux.js", "sorties.js", "endroits.js", "carte.js", "noter.js", "photojour.js", "appareil.js", "notifs.js", "annee.js", "humeur.js", "aujourdhui.js", "recherche.js", "onglets.js", "copie.js", "souvenirs.js", "film.js", "livre.js", "prefere.js", "cesoir.js", "ceremonie.js", "arrive.js", "coeur.js", "repas.js", "store.js", "supabase.js", "supabase-config.js", "demenagement.js",
   "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "badge.png",
   "installer.html", "installer.js"];
 // maplibre.js et maplibre.css (1 Mo) n'y sont pas : ils sont gardés à la première ouverture de « Endroits ».
@@ -23,7 +23,8 @@ self.addEventListener("fetch", (e) => {
     // "no-cache" : on redemande toujours au serveur la dernière version (GitHub garde sinon une copie 10 minutes).
     fetch(e.request, { cache: "no-cache" })
       .then((rep) => {
-        if (rep.ok) { const copie = rep.clone(); caches.open(CACHE).then((c) => c.put(e.request, copie)); }
+        // Une adresse avec « ? » (partage d'une autre app) n'est pas gardée : elle contient un texte à toi.
+        if (rep.ok && !url.search) { const copie = rep.clone(); caches.open(CACHE).then((c) => c.put(e.request, copie)); }
         return rep;
       })
       .catch(() => caches.match(e.request, { ignoreSearch: true })),

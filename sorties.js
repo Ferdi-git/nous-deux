@@ -87,7 +87,7 @@ export function afficher(liste, animer) {
 }
 
 // Fiche d'une sortie (nouvelle ou existante).
-function ouvrirJour(jour, sortie) {
+export function ouvrirJour(jour, sortie) {
   const { el } = c;
   const date = el("input", { type: "date", value: sortie?.jour || jour, required: true });
   let moment = sortie?.moment || "soir";

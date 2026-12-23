@@ -162,7 +162,7 @@ function dessinerMarqueurs() {
 // ---------- La fiche (nouvel endroit, ou endroit existant) ----------
 export const ajouter = () => ouvrir(null);
 
-function ouvrir(e, yEst = false) {
+export function ouvrir(e, yEst = false) {
   const { el } = c, moi = c.moi().uid;
   let vu = yEst || !!e?.vu;
   let jour = e?.jour || "";

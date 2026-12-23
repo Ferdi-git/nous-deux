@@ -201,6 +201,28 @@ const ancienne = (col, id) => {
   return !!j && Date.now() - Date.parse(j) > 3 * 86400000;
 };
 
+// Tout ce que ce téléphone a reçu, tel quel, sauf les photos du jour (sert à la copie, copie.js).
+export const tout = () => [...new Set([...fiches.values()].map((f) => f.col))].flatMap((col) => [...vue(col)].filter(([, d]) => d.type !== "photo").map(([id, data]) => ({ col, id, data })));
+
+// Les photos du jour entre deux dates ("AAAA-MM-JJ"), dans l'ordre. Demandées au serveur : il faut du réseau.
+// Par petits paquets, chacune pèse environ 200 Ko. avance(déjà reçues, total) sert à afficher où on en est.
+export async function photosPassees(debut, fin, avance = () => {}) {
+  const lire = async (requete) => { const { data, error } = await requete; if (error) throw erreurCode(codeDe(error)); return data; };
+  const table = () => sb.from("documents");
+  const ids = [];
+  for (let de = 0; ; de += 1000) {
+    const l = await lire(table().select("id").eq("col", "reglages").eq("data->>type", "photo").gte("data->>photoJour", debut).lte("data->>photoJour", fin).order("id").range(de, de + 999));
+    ids.push(...l.map((f) => f.id));
+    if (l.length < 1000) break;
+  }
+  const photos = [];
+  for (let n = 0; n < ids.length; n += 10) {
+    photos.push(...(await lire(table().select("id, data").eq("col", "reglages").in("id", ids.slice(n, n + 10)))).map((f) => ({ id: f.id, ...f.data })));
+    avance(photos.length, ids.length);
+  }
+  return photos.sort((a, b) => a.photoJour.localeCompare(b.photoJour) || (a.cree || 0) - (b.cree || 0));
+}
+
 let enCours = false, encore = false, minuteurSynchro, essaisSynchro = 0;
 // Compare la liste des versions du serveur à la copie du téléphone, et ne télécharge que ce qui a changé.
 async function synchroniser() {

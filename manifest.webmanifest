@@ -10,6 +10,12 @@
   "orientation": "portrait",
   "background_color": "#fbf3f1",
   "theme_color": "#c2416b",
+  "share_target": { "action": "./?partage=1", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } },
+  "shortcuts": [
+    { "name": "Ajouter n'importe quoi", "short_name": "Ajouter", "url": "./?ouvrir=ajouter", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "J'arrive", "url": "./?ouvrir=arrive", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Rechercher partout", "short_name": "Rechercher", "url": "./?ouvrir=recherche", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ],
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

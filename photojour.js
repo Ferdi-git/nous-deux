@@ -117,7 +117,7 @@ async function proposer(source) {
   });
 }
 
-// Les deux photos du jour côte à côte, en haut du Carnet.
+// Les deux photos du jour côte à côte, dans « Aujourd'hui ».
 export function bloc() {
   const { el } = c, moi = c.moi().uid;
   const tuile = (uid) => {

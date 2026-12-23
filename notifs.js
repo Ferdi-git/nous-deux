@@ -1,4 +1,4 @@
-// Notifications sur le téléphone : photo du jour, humeur et idées cadeaux de l'autre.
+// Notifications sur le téléphone : photo du jour, humeur, « J'arrive » et idées cadeaux de l'autre.
 // Ici, on inscrit seulement CE téléphone. L'envoi se fait dans Supabase (dossier supabase/) : la base prévient
 // l'autre quand quelque chose est enregistré, jamais pour une idée secrète.
 import * as store from "./store.js";
@@ -105,13 +105,13 @@ export function ligne(fermer) {
     el("span", { textContent: bloquees ? "Comment faire ?" : actif ? "Activées · couper" : "Activer" }), "›");
 }
 
-// L'invitation en haut du Carnet, tant qu'on n'a pas répondu.
+// L'invitation en haut d'« Aujourd'hui », tant qu'on n'a pas répondu.
 export function invitation() {
   const { el } = c;
   if (!possible || Notification.permission !== "default" || localStorage.getItem(PLUS_TARD)) return [];
   return [el("div", { className: "invite-notifs" },
     el("b", { textContent: "🔔 Recevoir les notifications ?" }),
-    el("span", { textContent: `Photo du jour, humeur et idées cadeaux${c.nomAutre() ? " de " + c.nomAutre() : ""}.` }),
+    el("span", { textContent: `Photo du jour, humeur, « J'arrive » et idées cadeaux${c.nomAutre() ? " de " + c.nomAutre() : ""}.` }),
     el("div", { className: "actions" },
       el("button", { type: "button", textContent: "Plus tard", onclick: () => { localStorage.setItem(PLUS_TARD, "1"); c.rafraichir(); } }),
       el("button", { type: "button", className: "principal", textContent: "Autoriser", onclick: activer })))];

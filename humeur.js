@@ -1,6 +1,7 @@
 // Humeur du jour : un emoji à côté de la photo de profil, qui s'efface tout seul à minuit (heure de Paris).
 // Rangée dans la fiche de chacun, membres/{uid}.humeur = { emoji: "🥰", jour: "AAAA-MM-JJ" } :
 // chacun n'écrit que dans SA fiche, l'autre la lit.
+// Gardée aussi pour le calendrier (souvenirs.js) : reglages/humeurs-AAAA-MM = { uid: { "AAAA-MM-JJ": "🥰" } }.
 import * as store from "./store.js";
 
 let c = null;            // outils fournis par app.js
@@ -8,11 +9,12 @@ let humeurs = {};        // { uid: { emoji, jour } }
 let redessiner = null;   // feuille ouverte : on la met à jour quand l'autre change d'humeur
 export const init = (outils) => { c = outils; };
 
-// Pour changer les humeurs proposées : modifier cette liste (emoji, petit nom).
-const HUMEURS = [["😊", "Bien"], ["🥰", "Love"], ["🤩", "Au top"], ["😌", "Zen"],
-  ["🥺", "Câlin svp"], ["😋", "Faim"], ["😴", "Dodo"], ["😐", "Bof"],
-  ["😔", "Triste"], ["😰", "Stress"], ["😤", "Grrr"], ["🤒", "Malade"]];
+// Pour changer les humeurs proposées : modifier cette liste (emoji, petit nom, couleur dans le calendrier).
+const HUMEURS = [["😊", "Bien", "#ffe08a"], ["🥰", "Love", "#ffb3c7"], ["🤩", "Au top", "#ffc46b"], ["😌", "Zen", "#b9e6c3"],
+  ["🥺", "Câlin svp", "#f3c6f0"], ["😋", "Faim", "#ffcfa3"], ["😴", "Dodo", "#c9c6f5"], ["😐", "Bof", "#d9d5d6"],
+  ["😔", "Triste", "#a9cdf5"], ["😰", "Stress", "#a5dfe6"], ["😤", "Grrr", "#ff9f94"], ["🤒", "Malade", "#cfdc9a"]];
 const nomDe = (emoji) => HUMEURS.find(([e]) => e === emoji)?.[1] || "";
+export const info = (emoji) => { const h = HUMEURS.find(([e]) => e === emoji); return h ? { nom: h[1], couleur: h[2] } : null; };
 
 export function setMembres(liste) {
   humeurs = Object.fromEntries(liste.filter((m) => m.humeur).map((m) => [m.id, m.humeur]));
@@ -36,6 +38,7 @@ function choisir(emoji) {
   const h = { emoji, jour: c.jourParis() };
   humeurs[c.moi().uid] = h;                       // tout de suite à l'écran, même hors ligne
   c.ecrire(store.majMembre(c.moi().uid, { humeur: h }));
+  c.ecrire(store.majChampJour("reglages", "humeurs-" + h.jour.slice(0, 7), c.moi().uid, { [h.jour]: emoji }));
   c.rafraichir();
 }
 
