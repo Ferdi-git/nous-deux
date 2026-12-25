@@ -1,4 +1,4 @@
-// Onglet Cadeaux : des personnes, et pour chacune une liste d'idées.
+// Onglet Cadeaux : des personnes, et pour chacune un classement d'idées (1, 2, 3…).
 // Collections "personnes" et "idees" (règles d'accès : dossier supabase/).
 import * as store from "./store.js";
 
@@ -7,10 +7,9 @@ let personnes = [];
 let idees = [];
 let ouverte = null;      // id de la personne affichée, ou null pour la grille
 let vue = 0;             // 0 = idées à offrir, 1 = coups de cœur, 2 = déjà achetées
-let tableau = null;      // tableau ouvert (comme Pinterest) dans la personne, ou null = toutes les idées
-let tri = localStorage.getItem("nous2-tri-cadeaux") || "envie";
-let toutVoir = localStorage.getItem("nous2-cadeaux-tout") === "1";   // montrer aussi les idées rangées dans les tableaux
-const TRIS = [["envie", "♥ Envie"], ["prix+", "Prix ↑"], ["prix-", "Prix ↓"], ["az", "A → Z"]];
+let glisse = false;      // une idée est en train d'être déplacée du doigt : on ne redessine pas l'écran
+let tri = localStorage.getItem("nous2-ordre-cadeaux") || "rang";
+const TRIS = [["rang", "🏆 Classement"], ["envie", "♥ Envie"], ["prix+", "Prix ↑"], ["prix-", "Prix ↓"], ["az", "A → Z"]];
 const MAX_PHOTOS = 15;
 const BUDGET_PHOTOS = 850000;   // en caractères, pour toutes les photos d'une idée (pour que les fiches restent légères)
 
@@ -18,9 +17,8 @@ export const init = (outils) => { c = outils; };
 export const setPersonnes = (l) => { personnes = l; };
 export const setIdees = (l) => { idees = l; };
 export const lesIdees = () => idees;
-export const fermerPersonne = () => { ouverte = null; vue = 0; tableau = null; };
-export const ouvrirPersonne = (id) => { ouverte = id; vue = 0; tableau = null; };
-export const dansUnTableau = () => !!tableau && vue !== 1;
+export const fermerPersonne = () => { ouverte = null; vue = 0; };
+export const ouvrirPersonne = (id) => { ouverte = id; vue = 0; };
 export const personneOuverte = () => personnes.find((p) => p.id === ouverte) || null;
 
 const EMOJIS_PERSONNE = ["🌸", "💖", "🎮", "☕", "🐶", "🐱", "⚽", "🎨", "📚", "🎸", "👶", "👵", "👴", "🌟"];
@@ -45,42 +43,122 @@ function prixDe(i) {
 }
 function trier(l) {
   const cmp = {
+    rang: parRang,
     envie: (a, b) => (b.envie || 0) - (a.envie || 0) || b.cree - a.cree,
     az: (a, b) => a.titre.localeCompare(b.titre, "fr", { numeric: true, sensitivity: "base" }),
     "prix+": (a, b) => (prixDe(a) ?? Infinity) - (prixDe(b) ?? Infinity) || a.titre.localeCompare(b.titre, "fr"),
     "prix-": (a, b) => (prixDe(b) ?? -Infinity) - (prixDe(a) ?? -Infinity) || a.titre.localeCompare(b.titre, "fr"),
-  }[tri] || ((a, b) => b.cree - a.cree);
+  }[tri] || parRang;
   return [...l].sort(cmp);
 }
 
-// ---------- Tableaux (comme Pinterest) ----------
-// Gardés dans la personne : tableaux = [{ id, nom, parent }] ; chaque idée a un champ tableau (id ou "").
-const tableauxDe = (p) => p.tableaux || [];
-const existe = (p, id) => !!id && tableauxDe(p).some((t) => t.id === id);
-const tableauDe = (p, i) => (existe(p, i.tableau) ? i.tableau : null);   // tableau supprimé = remis dans « toutes »
-const parentDe = (p, t) => (existe(p, t.parent) ? t.parent : null);
-const sousTableaux = (p, id) => tableauxDe(p).filter((t) => parentDe(p, t) === id).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-const descendants = (p, id) => [id, ...sousTableaux(p, id).flatMap((t) => descendants(p, t.id))];
-const nomComplet = (p, t) => { const par = tableauxDe(p).find((x) => x.id === parentDe(p, t)); return par ? nomComplet(p, par) + " › " + t.nom : t.nom; };
-// Liste à plat dans l'ordre (parent puis ses sous-tableaux), pour le menu de la fiche.
-const tousEnOrdre = (p, id = null) => sousTableaux(p, id).flatMap((t) => [t, ...tousEnOrdre(p, t.id)]);
+// ---------- Classement ----------
+// Chaque idée garde sa place dans son champ « rang » (un nombre, pas forcément entier : entre 1 et 2, on met 1,5).
+// Le numéro affiché est sa position dans la liste. Une idée jamais classée vient après les autres, selon l'envie.
+// (Les anciens tableaux sont restés dans la base, champs « tableaux » et « tableau », mais ne servent plus.)
+const classee = (i) => typeof i.rang === "number";
+function parRang(a, b) {
+  if (classee(a) !== classee(b)) return classee(a) ? -1 : 1;
+  return (classee(a) ? a.rang - b.rang : (b.envie || 0) - (a.envie || 0)) || a.cree - b.cree || (a.id < b.id ? -1 : 1);
+}
+const classement = (p) => ideesDe(p.id).filter((i) => !i.achete).sort(parRang);
+
+// Met une idée à la place n (0 = première), en changeant le moins d'idées possible.
+function placer(p, i, n) {
+  const avant = classement(p);
+  i = avant.find((x) => x.id === i.id);   // la version à jour : elle a pu changer entre-temps
+  if (!i || avant.indexOf(i) === n) return;
+  const l = avant.filter((x) => x !== i);
+  l.splice(n, 0, i);
+  const rangs = new Map();
+  let dernier = 0;
+  for (const x of l.slice(0, n)) {
+    if (!classee(x)) rangs.set(x, dernier + 1);
+    dernier = rangs.get(x) ?? x.rang;
+  }
+  const suivant = l[n + 1];
+  if (!suivant || !classee(suivant)) rangs.set(i, dernier + 1);
+  else {
+    const bas = n ? dernier : suivant.rang - 2;
+    if (suivant.rang - bas > 1e-6) rangs.set(i, (bas + suivant.rang) / 2);
+    else l.forEach((x, k) => { if (x === i || classee(x)) rangs.set(x, k + 1); });   // plus de place entre les deux : on renumérote
+  }
+  for (const [x, rang] of rangs) if (x.rang !== rang) c.ecrire(store.modifier("idees", x.id, { rang }));
+}
+
+// Glisser le numéro vers le haut ou le bas déplace toute la carte.
+function rendreGlissable(poignee, carte, i, p) {
+  let depart = null, y = 0, image = 0, aGlisse = false;
+  const cartes = () => [...carte.parentNode.querySelectorAll(":scope > .idee")];
+  const suivre = () => {
+    if (y < 90) scrollBy(0, -9); else if (y > innerHeight - 130) scrollBy(0, 9);
+    const haut = y + scrollY - depart.prise;
+    // On déplace les voisines autour de la carte, jamais la carte : sinon le téléphone perd le doigt.
+    for (let v; (v = carte.nextElementSibling)?.matches(".idee") && haut + carte.offsetHeight > v.offsetTop + v.offsetHeight / 2;) carte.before(v);
+    for (let v; (v = carte.previousElementSibling)?.matches(".idee") && haut < v.offsetTop + v.offsetHeight / 2;) carte.after(v);
+    carte.style.transform = `translateY(${haut - carte.offsetTop}px)`;
+    cartes().forEach((x, k) => numeroter(x.querySelector(".numero"), k + 1));
+    image = requestAnimationFrame(suivre);
+  };
+  const finir = (garder) => {
+    if (!depart) return;
+    depart = null;
+    if (!glisse) return;
+    cancelAnimationFrame(image);
+    glisse = false;
+    if (garder) placer(p, i, cartes().indexOf(carte));
+    c.rafraichir();
+  };
+  poignee.onpointerdown = (e) => {
+    if (e.button || glisse) return;
+    aGlisse = false; y = e.clientY;
+    depart = { y, prise: y + scrollY - carte.offsetTop };
+    poignee.setPointerCapture(e.pointerId);
+  };
+  poignee.onpointermove = (e) => {
+    if (!depart) return;
+    y = e.clientY;
+    if (glisse || Math.abs(y - depart.y) < 6) return;
+    glisse = aGlisse = true;
+    carte.parentNode.classList.remove("anim");
+    carte.classList.add("tenue");
+    suivre();
+  };
+  poignee.onpointerup = () => finir(true);
+  poignee.onpointercancel = () => finir(false);
+  return () => aGlisse;
+}
+const numeroter = (b, n) => { b.firstChild.textContent = n; b.dataset.n = n; b.ariaLabel = `Numéro ${n}, changer sa place`; };
+
+// Toucher le numéro : choisir la place dans la liste.
+function fichePlace(i, p) {
+  const { el } = c;
+  const l = classement(p);
+  c.ouvrirFeuille([
+    el("h3", { textContent: `Quelle place pour « ${i.titre} » ?`, tabIndex: -1, autofocus: true }),
+    el("div", { className: "liste-places" }, ...l.map((x, n) => el("button", { type: "button", className: "choix-place" + (x === i ? " on" : ""),
+      onclick: () => { c.fermerFiche(); placer(p, i, n); if (x !== i) c.toast(`« ${i.titre} » est numéro ${n + 1}`); } },
+      el("b", { textContent: n + 1 }), el("span", { textContent: `${x.emoji || "🎁"} ${x.titre}` })))),
+    el("div", { className: "actions" }, el("button", { type: "button", textContent: "Fermer", onclick: c.fermerFiche })),
+  ], () => c.fermerFiche());
+}
 
 // ---------- Affichage ----------
 export function afficher(liste, animer) {
+  if (glisse) return;
   const { el } = c;
   liste.classList.toggle("anim", animer);
   const p = personneOuverte();
   if (!p) { ouverte = null; return grille(liste); }
 
-  if (tableau && !existe(p, tableau)) tableau = null;
   const toutes = ideesDe(p.id);
   const aOffrir = toutes.filter((i) => !i.achete), achetees = toutes.filter((i) => i.achete);
-  // Coups de cœur : les idées étoilées, où qu'elles soient rangées (elles restent aussi dans leur tableau).
+  // Coups de cœur : les idées étoilées, avec leur numéro du classement.
   const coups = aOffrir.filter((i) => i.coupDeCoeur);
   const deLaVue = [aOffrir, coups, achetees][vue];
-  const aPlat = toutVoir || vue === 1;
-  if (vue === 1) tableau = null;
-  const montrees = trier(aPlat ? deLaVue : deLaVue.filter((i) => tableauDe(p, i) === tableau));
+  const montrees = trier(deLaVue);
+  const numeros = new Map(classement(p).map((i, n) => [i.id, n + 1]));
+  const deplacable = vue === 0 && tri === "rang" && aOffrir.length > 1;
 
   const hero = el("div", { className: "hero" },
     el("span", { className: "pastille", textContent: p.emoji || "🎁", style: `background:${FONDS[hache(p.nom) % FONDS.length]}` }),
@@ -91,47 +169,14 @@ export function afficher(liste, animer) {
       el("button", { type: "button", className: v === vue ? "actif" : "", onclick: () => { vue = v; c.rafraichir(true); } },
         nom, el("span", { className: "compte", textContent: n }))));
 
-  // Fil d'Ariane quand on est dans un tableau.
-  const haut = [];
-  const actuel = tableauxDe(p).find((t) => t.id === tableau);
-  if (actuel) {
-    const parent = tableauxDe(p).find((t) => t.id === parentDe(p, actuel));
-    // Gros bouton retour vers le tableau d'avant (pas vers la page des cadeaux), tout en haut.
-    haut.push(el("div", { className: "fil-tableau" },
-      el("button", { type: "button", className: "retour gros-retour", textContent: "‹ " + (parent ? parent.nom : "Toutes les idées de " + p.nom),
-        onclick: () => { tableau = parent ? parent.id : null; scrollTo(0, 0); c.rafraichir(true); } }),
-      el("h3", { textContent: "📌 " + actuel.nom }),
-      el("button", { type: "button", className: "gerer-tableau", ariaLabel: "Renommer ou supprimer le tableau", textContent: "•••", onclick: () => ficheTableau(p, actuel) }),
-      // Petit ＋ discret pour un sous-tableau (à la place de la grosse carte).
-      el("button", { type: "button", className: "petit-plus", textContent: "＋ sous-tableau", onclick: () => ficheTableau(p, null) })));
-  }
+  const barreTri = deLaVue.length ? [el("div", { className: "tri" }, el("button", { type: "button", className: "bouton-filtre", onclick: ficheFiltre },
+    el("span", { textContent: "⚙︎ Trier" }), el("small", { textContent: TRIS.find(([k]) => k === tri)?.[1] })))] : [];
+  const aide = deplacable ? [el("p", { className: "sous aide-classement", textContent: "Glisse un numéro pour changer l'ordre, ou touche-le pour choisir sa place." })] : [];
 
-  // Tableaux (et sous-tableaux) de ce niveau.
-  const cartesT = sousTableaux(p, tableau).map((t) => {
-    const dedans = deLaVue.filter((i) => descendants(p, t.id).includes(tableauDe(p, i)));
-    const n = sousTableaux(p, t.id).length;
-    const photos = dedans.flatMap((i) => i.photos || []).slice(0, 3);
-    const couv = el("div", { className: "couverture" + (photos.length > 1 ? " mosaique" : "") },
-      ...(photos.length ? photos.map((src) => el("img", { src, alt: "", loading: "lazy" })) : [el("span", { textContent: "📌" })]));
-    return { vide: !dedans.length && !n, carte: el("button", { type: "button", className: "carte tableau", onclick: () => { tableau = t.id; scrollTo(0, 0); c.rafraichir(true); } },
-      couv, el("b", { textContent: t.nom }),
-      el("span", { className: "sous", textContent: [`${dedans.length} idée${dedans.length > 1 ? "s" : ""}`, n ? `${n} sous-tableau${n > 1 ? "x" : ""}` : ""].filter(Boolean).join(" · ") })) };
-  }).filter((x) => !(vue === 2) || !x.vide).map((x) => x.carte);
-  if (!(vue === 2) && !tableau) cartesT.push(el("button", { type: "button", className: "carte tableau ajout", onclick: () => ficheTableau(p, null) },
-    el("span", { textContent: "＋" }), el("b", { textContent: tableau ? "Sous-tableau" : "Nouveau tableau" }), el("span", { className: "sous", textContent: "bijoux, vêtements…" })));
-  const blocT = cartesT.length && !aPlat ? [el("div", { className: "grille-tableaux" }, ...cartesT)] : [];
-
-  // Un seul bouton « Filtre » : le tri, et « Tout voir » (même les idées rangées dans les tableaux).
-  const resume = [TRIS.find(([k]) => k === tri)?.[1], toutVoir ? "tout voir" : ""].filter(Boolean).join(" · ");
-  const barreTri = deLaVue.length ? [el("div", { className: "tri" }, el("button", { type: "button", className: "bouton-filtre" + (toutVoir ? " on" : ""), onclick: ficheFiltre },
-    el("span", { textContent: "⚙︎ Filtre" }), el("small", { textContent: resume })))] : [];
-
-  const contenu = montrees.length ? montrees.map((i) => carteIdee(i, p))
-    : actuel ? [el("p", { className: "rien", textContent: (vue === 2) ? "Rien d'acheté dans ce tableau." : "Aucune idée dans ce tableau. Ajoutez-en avec le bouton +" })]
+  const contenu = montrees.length ? montrees.map((i) => carteIdee(i, p, numeros.get(i.id), deplacable))
     : vue === 1 ? [el("p", { className: "rien", textContent: "Pas encore de coup de cœur. Touche l'étoile ☆ d'une idée pour l'ajouter ici." })]
-    : deLaVue.length && !toutVoir ? []
     : [el("p", { className: "rien", textContent: (vue === 2) ? "Rien d'acheté pour l'instant." : (toutes.length ? "Tout est acheté, bravo !" : `Aucune idée pour ${p.nom}. Ajoutez-en avec le bouton +`) })];
-  liste.replaceChildren(...(actuel ? [...haut, seg] : [hero, seg]), ...blocT, ...barreTri, ...contenu);
+  liste.replaceChildren(hero, seg, ...barreTri, ...aide, ...contenu);
   if (toutes.some((i) => i.secret && i.auteur === c.moi().uid))
     liste.append(el("p", { className: "astuce-secret", textContent: "🔒 Les idées secrètes ne sont visibles que par toi." }));
 }
@@ -162,55 +207,39 @@ function grille(liste) {
   liste.replaceChildren(el("div", { className: "grille" }, ...cartes));
 }
 
-// Fiche « Filtre » des cadeaux.
+// Fiche « Trier » des cadeaux.
 function ficheFiltre() {
   const { el } = c;
   const corps = el("div", { className: "corps-filtre" });
   const dessiner = () => {
     const puce = (texte, on, faire) => el("button", { type: "button", textContent: texte, className: on ? "on" : "", ariaPressed: String(on),
-      onclick: () => { faire(); localStorage.setItem("nous2-tri-cadeaux", tri); localStorage.setItem("nous2-cadeaux-tout", toutVoir ? "1" : "0"); dessiner(); c.rafraichir(); } });
+      onclick: () => { faire(); localStorage.setItem("nous2-ordre-cadeaux", tri); dessiner(); c.rafraichir(); } });
     corps.replaceChildren(
-      el("div", { className: "groupe" }, "Trier par", el("div", { className: "puces" }, ...TRIS.map(([k, nom]) => puce(nom, k === tri, () => { tri = k; })))),
-      el("div", { className: "groupe" }, "Afficher", el("div", { className: "puces" },
-        puce("📌 Par tableaux", !toutVoir, () => { toutVoir = false; }),
-        puce("👀 Tout voir", toutVoir, () => { toutVoir = true; tableau = null; }))),
-      el("p", { className: "sous", textContent: "« Tout voir » montre toutes les idées d'un coup, même celles rangées dans les tableaux." }));
+      el("div", { className: "groupe" }, "Trier par", el("div", { className: "puces" }, ...TRIS.map(([k, nom]) => puce(nom, k === tri, () => { tri = k; })))));
   };
   dessiner();
-  c.ouvrirFeuille([el("h3", { textContent: "Filtre", tabIndex: -1, autofocus: true }), corps,
+  c.ouvrirFeuille([el("h3", { textContent: "Trier", tabIndex: -1, autofocus: true }), corps,
     el("div", { className: "actions" }, el("button", { className: "principal", textContent: "Voir" }))], () => { c.fermerFiche(); c.rafraichir(true); });
 }
 
-// Petite fiche pour ranger une idée dans un tableau en un toucher.
-function ficheRanger(i, p) {
-  const { el } = c;
-  const actuel = tableauDe(p, i);
-  const choix = (id, texte, niveau = 0) => el("button", { type: "button", className: "choix-tableau" + (id === actuel ? " on" : ""), style: `--niveau:${niveau}`,
-    textContent: texte, onclick: () => {
-      if (id !== actuel) c.ecrire(store.modifier("idees", i.id, { tableau: id || "" }));
-      c.fermerFiche();
-      c.toast(id ? `Rangé dans « ${tableauxDe(p).find((t) => t.id === id).nom} » 📌` : "Retiré des tableaux");
-    } });
-  const niveau = (t) => (parentDe(p, t) ? 1 + niveau(tableauxDe(p).find((x) => x.id === parentDe(p, t))) : 0);
-  const liste = tousEnOrdre(p);
-  c.ouvrirFeuille([
-    el("h3", { textContent: `Ranger « ${i.titre} »`, tabIndex: -1, autofocus: true }),
-    ...(liste.length ? [el("div", { className: "liste-tableaux" }, choix(null, "Aucun tableau (toutes les idées)"), ...liste.map((t) => choix(t.id, "📌 " + t.nom, niveau(t))))]
-      : [el("p", { className: "sous", textContent: "Pas encore de tableau. Crée-en un avec « ＋ Nouveau tableau », en haut de la liste." })]),
-    el("div", { className: "actions" }, el("button", { type: "button", textContent: "Fermer", onclick: c.fermerFiche })),
-  ], () => c.fermerFiche());
-}
-
-function carteIdee(i, p) {
+// n : son numéro dans le classement (aucun pour une idée achetée).
+function carteIdee(i, p, n, deplacable) {
   const { el } = c;
   const carte = el("div", { className: "carte idee" + (i.achete ? " achetee" : ""), role: "button", tabIndex: 0, onclick: () => ficheIdee(i) },
-    el("span", { className: "emoji", textContent: i.emoji || "🎁" }),
-    el("b", { textContent: i.titre }),
+    n ? el("button", { type: "button", className: "numero" + (deplacable ? " glissable" : "") }, el("b"), deplacable ? el("i", { ariaHidden: "true" }) : null)
+      : el("span", { className: "emoji", textContent: i.emoji || "🎁" }),
+    el("b", { textContent: (n ? (i.emoji || "🎁") + " " : "") + i.titre }),
     el("span", { className: "coin" }, el("span", { className: "prix", textContent: euros(i.prix) || (i.budget ? BUDGETS[i.budget - 1] : "") }),
       // Étoile « coup de cœur » à cocher / décocher.
       el("button", { type: "button", className: "etoile-cdc" + (i.coupDeCoeur ? " on" : ""), ariaLabel: i.coupDeCoeur ? "Retirer des coups de cœur" : "Ajouter aux coups de cœur",
         ariaPressed: String(!!i.coupDeCoeur), textContent: i.coupDeCoeur ? "★" : "☆",
         onclick: (e) => { e.stopPropagation(); c.ecrire(store.modifier("idees", i.id, { coupDeCoeur: !i.coupDeCoeur })); if (!i.coupDeCoeur) c.toast("Ajouté aux coups de cœur ★"); } })));
+  if (n) {
+    const b = carte.querySelector(".numero");
+    numeroter(b, n);
+    const vientDeGlisser = deplacable ? rendreGlissable(b, carte, i, p) : () => false;
+    b.onclick = (e) => { e.stopPropagation(); if (!vientDeGlisser()) fichePlace(i, p); };
+  }
   const meta = el("div", { className: "meta" }, c.avatar(i.auteur));
   if (i.lieu) meta.append(el("span", { textContent: "📍 " + i.lieu }));
   if (i.taille) meta.append(el("span", { textContent: i.taille }));
@@ -219,10 +248,6 @@ function carteIdee(i, p) {
   }
   if (i.envie) meta.append(el("span", { className: "coeurs", textContent: "♥".repeat(i.envie) }));
   if (i.secret) meta.append(el("span", { className: "tag secret", textContent: "🔒 secret" }));
-  // 📌 Ranger : déplacer l'idée dans un tableau en un toucher.
-  const sonTableau = tableauxDe(p).find((t) => t.id === tableauDe(p, i));
-  meta.append(el("button", { type: "button", className: "ranger", textContent: "📌 " + (sonTableau ? sonTableau.nom : "Ranger"),
-    onclick: (e) => { e.stopPropagation(); ficheRanger(i, p); } }));
   if (i.achete) meta.append(el("span", { className: "tag achete", textContent: "✓ acheté" + (i.achete !== true ? " par " + c.prenom(i.achete) : "") }));
   carte.append(meta);
   // Photos : les 3 premières bien visibles, les autres regroupées dans « +N ». Un toucher les montre toutes en grand.
@@ -346,12 +371,6 @@ export function ficheIdee(i, pers) {
   const [note, lNote] = champ("note", "Note", { multi: true, maxLength: 5000 });
   note.rows = 4;
 
-  // Tableau où ranger l'idée (comme Pinterest).
-  const choixTableau = el("select", {}, el("option", { value: "", textContent: "— Aucun (toutes les idées)" }),
-    ...tousEnOrdre(p).map((t) => el("option", { value: t.id, textContent: nomComplet(p, t) })));
-  choixTableau.value = (i ? tableauDe(p, i) : tableau) || "";
-  const lTableau = el("label", {}, "📌 Tableau", choixTableau);
-
   let budget = i?.budget || 0;
   const budgets = el("div", { className: "puces" });
   const dessinerB = () => budgets.replaceChildren(...BUDGETS.map((b, n) =>
@@ -403,7 +422,6 @@ export function ficheIdee(i, pers) {
     el("h3", { textContent: i ? i.titre : `Nouvelle idée pour ${p.nom}`, tabIndex: -1, autofocus: !!i }),
     el("div", { className: "tete-emoji" }, saisie, el("div", { style: "flex:1" }, lTitre)),
     rangee,
-    lTableau,
     el("div", { className: "groupe" }, "Budget", budgets),
     el("div", { className: "deux-col" }, lPrix, lLieu),
     lLien,
@@ -425,7 +443,7 @@ export function ficheIdee(i, pers) {
   c.ouvrirFeuille(contenu, () => {
     const v = {
       titre: titre.value.trim(), emoji: saisie.value.trim() || "🎁", budget, envie,
-      prix: euros(prix.value), lieu: lieu.value.trim(), tableau: choixTableau.value, lien: lien.value.trim(), taille: taille.value.trim(),
+      prix: euros(prix.value), lieu: lieu.value.trim(), lien: lien.value.trim(), taille: taille.value.trim(),
       note: note.value.trim(),
     };
     if (!v.titre) return c.toast("Il faut une idée.");
@@ -463,37 +481,4 @@ export async function compresser(source, max = 250000) {
     }
     return sortie;
   } finally { if (typeof source !== "string") URL.revokeObjectURL(url); }
-}
-
-// Créer (t = null, dans le tableau ouvert) ou renommer / supprimer un tableau.
-function ficheTableau(p, t) {
-  const { el } = c;
-  const nom = el("input", { value: t?.nom || "", required: true, maxLength: 40, placeholder: "Bijoux, vêtements, peluches…" });
-  const parent = t ? parentDe(p, t) : tableau;
-  const nomParent = tableauxDe(p).find((x) => x.id === parent)?.nom;
-  const contenu = [
-    el("h3", { textContent: t ? "Tableau « " + t.nom + " »" : (nomParent ? `Sous-tableau dans « ${nomParent} »` : "Nouveau tableau"), tabIndex: -1, autofocus: !!t }),
-    el("p", { className: "sous", textContent: "Pour ranger les idées par thème, comme sur Pinterest. On peut aussi faire des sous-tableaux." }),
-    el("label", {}, "Nom du tableau", nom),
-    el("div", { className: "actions" },
-      el("button", { type: "button", textContent: "Annuler", onclick: c.fermerFiche }),
-      el("button", { className: "principal", textContent: t ? "Renommer" : "Créer" })),
-  ];
-  if (t) contenu.push(el("button", { type: "button", className: "supprimer", textContent: "Supprimer ce tableau", onclick: async () => {
-    const ok = await c.demander({ titre: `Supprimer « ${t.nom} » ?`, texte: "Les idées et sous-tableaux qu'il contient ne sont pas supprimés : ils remontent d'un cran.", oui: "Supprimer", non: "Garder" });
-    if (!ok) return;
-    const liste = tableauxDe(p).filter((x) => x.id !== t.id).map((x) => (x.parent === t.id ? { ...x, parent } : x));
-    for (const i of ideesDe(p.id).filter((i) => i.tableau === t.id)) c.ecrire(store.modifier("idees", i.id, { tableau: parent || "" }));
-    c.ecrire(store.modifier("personnes", p.id, { tableaux: liste }));
-    if (tableau === t.id) tableau = parent;
-    c.fermerFiche(); c.rafraichir(true);
-  } }));
-  c.ouvrirFeuille(contenu, () => {
-    const v = nom.value.trim();
-    if (!v) return c.toast("Donne un nom au tableau.");
-    const liste = t ? tableauxDe(p).map((x) => (x.id === t.id ? { ...x, nom: v } : x))
-      : [...tableauxDe(p), { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nom: v, parent: parent || null }];
-    c.ecrire(store.modifier("personnes", p.id, { tableaux: liste }));
-    c.fermerFiche();
-  });
 }

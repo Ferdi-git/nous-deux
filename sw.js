@@ -1,5 +1,5 @@
 // Garde l'app disponible hors ligne. Réseau d'abord, pour recevoir les mises à jour.
-const CACHE = "nous2-v53";
+const CACHE = "nous2-v54";
 const FICHIERS = ["./", "index.html", "style.css", "app.js", "cadeaux.js", "tmdb.js", "lieux.js", "sorties.js", "endroits.js", "carte.js", "noter.js", "photojour.js", "appareil.js", "notifs.js", "annee.js", "humeur.js", "aujourdhui.js", "recherche.js", "onglets.js", "copie.js", "souvenirs.js", "film.js", "livre.js", "prefere.js", "cesoir.js", "ceremonie.js", "arrive.js", "coeur.js", "repas.js", "store.js", "supabase.js", "supabase-config.js", "demenagement.js",
   "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "badge.png",
   "installer.html", "installer.js"];
