@@ -434,24 +434,6 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .retirer-cat { width: 36px; height: 36px; padding: 0; border-radius: 50%; color: var(--rouge); }
 
 
-/* Cadeaux : tableaux (comme Pinterest) */
-.grille-tableaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-.tableau { display: grid; gap: 3px; padding: 8px 8px 10px; text-align: left; align-content: start; }
-.tableau b { font-size: 15px; padding: 0 2px; }
-.tableau .sous { font-size: 12px; padding: 0 2px; }
-.couverture { aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--haut); display: grid; place-items: center; font-size: 30px; }
-.couverture img { width: 100%; height: 100%; object-fit: cover; }
-.couverture.mosaique { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; place-items: stretch; }
-.couverture.mosaique img:first-child { grid-row: span 2; }
-.couverture.mosaique img:nth-child(2):last-child { grid-row: span 2; }
-.tableau.ajout { min-height: 0; justify-items: center; text-align: center; align-content: center; padding: 18px 8px; }
-.tableau.ajout > span:first-child { font-size: 26px; }
-.fil-tableau { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; }
-.fil-tableau .retour { grid-column: 1 / 3; justify-self: start; font-size: 15px; }
-.fil-tableau h3 { font-size: 22px; }
-.gerer-tableau { width: 40px; height: 40px; padding: 0; border-radius: 50%; background: var(--carte); color: var(--doux); font-weight: 800; box-shadow: var(--ombre); }
-.tri-cadeaux { flex-wrap: wrap; }
-
 /* Cadeaux : +N photos, note repliée */
 .plus-photos { position: relative; width: 64px; height: 64px; padding: 0; border-radius: 12px; overflow: hidden; background: var(--texte); }
 .plus-photos img { opacity: .45; }
@@ -490,11 +472,22 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .manquant small { color: var(--doux); font-size: 12px; }
 .ajouter-manquant { width: 36px; height: 36px; padding: 0; border-radius: 50%; background: var(--degrade); color: #fff; font-size: 18px; }
 
-/* Cadeaux : ranger dans un tableau */
-.ranger { padding: 2px 8px; border-radius: 99px; background: var(--haut); color: var(--accent); font-size: 12px; font-weight: 700; }
-.liste-tableaux { display: grid; gap: 6px; }
-.choix-tableau { text-align: left; padding: 11px 14px; margin-left: calc(var(--niveau, 0) * 18px); border-radius: 14px; background: var(--champ); font-weight: 600; }
-.choix-tableau.on { background: var(--texte); color: var(--fond); }
+/* Cadeaux : le classement. Le numéro se touche, ou se glisse pour déplacer la carte. */
+.numero { grid-row: span 2; align-self: start; width: 44px; min-height: 44px; padding: 6px 0; border-radius: 14px; background: var(--haut); color: var(--accent); display: grid; place-items: center; align-content: center; gap: 5px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.idee .numero b { font-size: 20px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.numero:is([data-n="1"], [data-n="2"], [data-n="3"]) { color: #3d2c14; }
+.numero[data-n="1"] { background: #ffd35c; }
+.numero[data-n="2"] { background: #d3d8e0; }
+.numero[data-n="3"] { background: #ecb183; }
+.numero.glissable { min-height: 54px; touch-action: none; cursor: grab; }
+.numero i { width: 16px; height: 6px; border-block: 2px solid currentColor; opacity: .45; }
+.idee.tenue { z-index: 5; cursor: grabbing; box-shadow: 0 0 0 2px var(--accent), 0 14px 34px #0004; }
+.aide-classement { text-align: center; font-size: 13px; }
+.liste-places { display: grid; gap: 6px; }
+.choix-place { display: grid; grid-template-columns: 28px 1fr; gap: 8px; text-align: left; padding: 11px 14px; background: var(--champ); font-weight: 600; overflow-wrap: anywhere; }
+.choix-place b { color: var(--accent); }
+.choix-place.on { background: var(--texte); color: var(--fond); }
+.choix-place.on b { color: inherit; }
 
 /* Je t'aime : total à deux */
 .total-jetaime { display: flex; align-items: baseline; justify-content: center; gap: 6px; flex-wrap: wrap; font-size: 14px; color: var(--doux); }
@@ -506,15 +499,10 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .heures-fines { white-space: pre-line; font-variant-numeric: tabular-nums; }
 .ecart { color: var(--accent); font-weight: 700; }
 
-/* Cadeaux : petit ＋ sous-tableau */
-.petit-plus { grid-column: 1 / 3; justify-self: start; padding: 2px 10px; border-radius: 99px; background: none; border: 1.5px dashed var(--bord); color: var(--accent); font-size: 12px; font-weight: 700; }
-
-/* Cadeaux : étoile coup de cœur, retour vers le tableau d'avant */
+/* Cadeaux : étoile coup de cœur */
 .idee .coin { display: flex; align-items: center; gap: 6px; justify-self: end; }
 .etoile-cdc { width: 32px; height: 32px; padding: 0; border-radius: 50%; background: none; color: var(--doux); font-size: 22px; line-height: 1; }
 .etoile-cdc.on { color: #f5a524; }
-.gros-retour { grid-column: 1 / 3; justify-self: stretch; text-align: left; padding: 10px 14px !important; font-size: 17px !important; border-radius: 14px; background: var(--haut) !important; }
-.petit-retour { font-size: 13px; padding: 2px 0; opacity: .8; }
 .filtres:not(.deux) button { font-size: 13px; }
 
 /* Cœur : heure exacte au toucher */

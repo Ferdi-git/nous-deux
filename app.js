@@ -567,7 +567,7 @@ function afficher(animer = false) {
   if (r.special) {
     const p = cadeaux.personneOuverte();
     $("#titre").replaceChildren(p
-      ? el("button", { type: "button", className: "retour" + (cadeaux.dansUnTableau() ? " petit-retour" : ""), textContent: "‹ Cadeaux", onclick: () => { cadeaux.fermerPersonne(); afficher(true); } })
+      ? el("button", { type: "button", className: "retour", textContent: "‹ Cadeaux", onclick: () => { cadeaux.fermerPersonne(); afficher(true); } })
       : r.titre);
     $("#progression").hidden = true;
     $("#filtres").hidden = true;
