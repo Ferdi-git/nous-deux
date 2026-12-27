@@ -11,18 +11,11 @@ export function ligne({ icone, titre, sous, point, faire }) {
     point ? el("i", { className: "point-repas" }) : null);
 }
 
-function humeurs() {
-  const { el } = c, moi = c.moi().uid, autre = c.autreUid();
-  const une = (uid) => el("span", { className: "humeur-jour" }, el("span", { className: "rond-humeur" }, c.avatar(uid), c.bulle(uid, uid === moi ? "+" : "")),
-    el("span", {}, el("b", { textContent: uid === moi ? "Toi" : c.prenom(uid) }), el("small", { textContent: c.humeur(uid) || (uid === moi ? "Ton humeur ?" : "Pas encore dit") })));
-  return el("button", { type: "button", className: "carte humeurs-jour", ariaLabel: "Humeur du jour", onclick: c.ouvrirHumeur }, ...[autre, moi].filter(Boolean).map(une));
-}
-
 export function afficher(liste, animer) {
-  const { el } = c;
+  const { el } = c, lignes = c.lignes();
+  const bloc = (l) => (l.length ? [el("section", { className: "carte lignes-jour" }, ...l.map(ligne))] : []);
   liste.classList.toggle("anim", !!animer);
-  liste.replaceChildren(
-    el("button", { type: "button", className: "chercher-partout", textContent: "Rechercher partout…", onclick: c.rechercher }),
-    ...c.arrivees(), ...c.annonces(), humeurs(), c.photos(), ...c.cartes(), ...c.lignes().map(ligne));
+  liste.replaceChildren(...c.arrivees(), c.photos({ humeur: c.humeur, ouvrirHumeur: c.ouvrirHumeur }), ...c.annonces(),
+    ...bloc(lignes.filter((l) => l.soir)), ...c.cartes(), ...bloc(lignes.filter((l) => !l.soir)));
 }
 export const ajouter = () => c.ajouter();

@@ -117,19 +117,20 @@ async function proposer(source) {
   });
 }
 
-// Les deux photos du jour côte à côte, dans « Aujourd'hui ».
-export function bloc() {
-  const { el } = c, moi = c.moi().uid;
-  const tuile = (uid) => {
-    const p = celleDe(uid), aMoi = uid === moi, nom = aMoi ? "Toi" : c.prenom(uid);
-    if (!p) return aMoi
-      ? el("button", { type: "button", className: "tuile-photo a-poster", onclick: choisir }, el("span", { textContent: "📷" }), el("b", { textContent: "Ta photo du jour" }))
-      : el("div", { className: "tuile-photo attente" }, el("span", { textContent: "💤" }), el("small", { textContent: `Pas encore de photo de ${nom}` }));
-    const b = el("button", { type: "button", className: "tuile-photo", ariaLabel: aMoi ? "Voir ta photo du jour" : `Voir la photo de ${nom}`, onclick: () => voir(aMoi || estVue(p) ? [p] : pasVues()) },
-      el("img", { src: p.image, alt: "" }), el("span", { className: "legende-photo" }, c.avatar(uid), `${nom} · ${heure(p)}`));
-    if (!aMoi && !estVue(p)) b.append(el("span", { className: "nouveau", textContent: "nouveau" }));
-    return b;
-  };
-  const autre = c.autreUid();
-  return el("section", { className: "photos-jour", ariaLabel: "Photos du jour" }, ...(autre ? [tuile(autre)] : []), tuile(moi));
+// Le duo en haut d'« Aujourd'hui » : la photo de l'autre en grand avec son humeur, la mienne en rond, et mon humeur dessous.
+export function bloc({ humeur, ouvrirHumeur }) {
+  const { el } = c, moi = c.moi().uid, autre = c.autreUid(), a = autre && celleDe(autre), m = celleDe(moi);
+  const maPhoto = (classe, ...plus) => (m
+    ? el("button", { type: "button", className: classe, ariaLabel: "Voir ta photo du jour", onclick: () => voir([m]) }, el("img", { src: m.image, alt: "" }), ...plus)
+    : el("button", { type: "button", className: classe + " vide-photo", onclick: choisir }, el("span", { textContent: "📷" }), "Ta photo"));
+  const monHumeur = el("button", { type: "button", className: "duo-toi", ariaLabel: "Mon humeur : " + (humeur(moi) || "à choisir"), onclick: ouvrirHumeur },
+    el("b", { textContent: "Toi" }), el("small", { textContent: humeur(moi) || "Ton humeur ?" }));
+  if (!autre) return el("section", { className: "duo seul", ariaLabel: "Photo du jour" }, maPhoto("duo-petite"), monHumeur);
+  const nom = el("span", { className: "duo-nom" }, el("b", { textContent: c.prenom(autre) }), humeur(autre) ? el("small", { textContent: humeur(autre) }) : null,
+    el("small", { textContent: a ? `Photo de ${heure(a)}` : "Pas encore de photo" }));
+  const grande = a
+    ? el("button", { type: "button", className: "duo-grande", ariaLabel: `Voir la photo de ${c.prenom(autre)}`, onclick: () => voir(estVue(a) ? [a] : pasVues()) }, el("img", { src: a.image, alt: "" }), nom)
+    : el("div", { className: "duo-grande vide-photo" }, c.avatar(autre), nom);
+  if (a && !estVue(a)) grande.append(el("span", { className: "nouveau", textContent: "nouveau" }));
+  return el("section", { className: "duo", ariaLabel: "Photos du jour" }, grande, maPhoto("duo-petite"), monHumeur);
 }
