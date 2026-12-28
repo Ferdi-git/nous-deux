@@ -170,7 +170,7 @@ export function afficher(liste, animer) {
         nom, el("span", { className: "compte", textContent: n }))));
 
   const barreTri = deLaVue.length ? [el("div", { className: "tri" }, el("button", { type: "button", className: "bouton-filtre", onclick: ficheFiltre },
-    el("span", { textContent: "⚙︎ Trier" }), el("small", { textContent: TRIS.find(([k]) => k === tri)?.[1] })))] : [];
+    el("span", { textContent: "Trier" }), el("small", { textContent: TRIS.find(([k]) => k === tri)?.[1] })))] : [];
   const aide = deplacable ? [el("p", { className: "sous aide-classement", textContent: "Glisse un numéro pour changer l'ordre, ou touche-le pour choisir sa place." })] : [];
 
   const contenu = montrees.length ? montrees.map((i) => carteIdee(i, p, numeros.get(i.id), deplacable))
@@ -193,8 +193,8 @@ function grille(liste) {
   const tri = [...personnes].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   const cartes = tri.map((p) => {
     const lui = ideesDe(p.id).filter((i) => !i.achete);
-    const b = el("button", { type: "button", className: "carte personne", onclick: () => { ouverte = p.id; vue = 0; scrollTo(0, 0); c.rafraichir(true); } },
-      el("span", { className: "pastille", textContent: p.emoji || "🎁", style: `background:${FONDS[hache(p.nom) % FONDS.length]}` }),
+    const b = el("button", { type: "button", className: "carte personne", style: `--teinte:${FONDS[hache(p.nom) % FONDS.length]}`, onclick: () => { ouverte = p.id; vue = 0; scrollTo(0, 0); c.rafraichir(true); } },
+      el("span", { className: "emoji-personne", textContent: p.emoji || "🎁" }),
       el("b", { textContent: p.nom }),
       el("span", { className: "sous", textContent: lui.length ? `${lui.length} idée${lui.length > 1 ? "s" : ""}` : "aucune idée" }));
     if (c.estNouveau(p) || ideesDe(p.id).some(c.estNouveau)) {

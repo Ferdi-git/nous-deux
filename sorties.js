@@ -19,6 +19,8 @@ const debutMois = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
 const cleMois = (d) => `${d.getFullYear()}-${deux(d.getMonth() + 1)}`;
 const nomMois = (d) => d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 const jourLong = (j) => versDate(j).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+// Le petit carré avec le jour (sert aussi sur « Aujourd'hui »).
+export const pastilleDate = (j) => c.el("span", { className: "date-sortie" }, c.el("b", { textContent: versDate(j).getDate() }), c.el("small", { textContent: versDate(j).toLocaleDateString("fr-FR", { weekday: "short" }) }));
 const max = () => Number(reglages.max) || 0;
 
 const trier = (l) => [...l].sort((a, b) => a.jour.localeCompare(b.jour) || (a.moment === "soir") - (b.moment === "soir") || (a.cree || 0) - (b.cree || 0));
@@ -71,18 +73,21 @@ export function afficher(liste, animer) {
   }
 
   // La liste du mois.
-  const lignes = sorties.map((s) => {
+  const ligne = (s) => {
     const b = el("button", { type: "button", className: "carte ligne-sortie" + (s.jour < auj ? " passee" : "") + (c.estNouveau(s) ? " nouvelle" : ""), onclick: () => ouvrirJour(s.jour, s) },
-      el("span", { className: "date-sortie" }, el("b", { textContent: versDate(s.jour).getDate() }), el("small", { textContent: versDate(s.jour).toLocaleDateString("fr-FR", { weekday: "short" }) })),
+      pastilleDate(s.jour),
       el("span", {}, el("b", { textContent: s.resto || "Resto pas encore choisi" }),
         el("small", { textContent: [MOMENTS[s.moment], s.note].filter(Boolean).join(" · ") })),
       c.avatar(s.auteur));
     if (c.estNouveau(s)) b.append(el("span", { className: "nouveau", textContent: "nouveau" }));
     return b;
-  });
+  };
+  // Ce qui vient d'abord, puis ce qui est passé (le plus récent en premier).
+  const avenir = sorties.filter((s) => s.jour >= auj), passees = sorties.filter((s) => s.jour < auj).reverse();
+  const partie = (nom, l) => (l.length ? [el("h2", { className: "titre-partie", textContent: nom }), ...l.map(ligne)] : []);
   liste.classList.toggle("anim", animer);
   liste.replaceChildren(resume, nav, grille,
-    ...(lignes.length ? [el("b", { className: "libelle-classement", textContent: "Au programme" }), ...lignes]
+    ...(n ? [...partie("Au programme", avenir), ...partie("Déjà passées", passees)]
       : [el("p", { className: "rien", textContent: "Aucune sortie prévue ce mois-ci. Touche un jour pour en prévoir une." })]));
 }
 
