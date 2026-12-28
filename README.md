@@ -16,6 +16,7 @@ HTML/CSS/JS sans compilation, Supabase pour les comptes et les données, GitHub 
 - `onglets.js`, `copie.js` : choisir ses onglets, garder une copie de tout dans un fichier.
 - `supabase/functions/recette/` : lit les ingrédients d'une recette à partir de son lien.
 - `endroits.js`, `carte.js` : la page « Endroits » et son fond de carte (OpenFreeMap, gratuit et sans clé). `maplibre.js` et `maplibre.css` : la bibliothèque officielle (maplibre-gl 5.24.2, licence BSD-3).
+- `style.css` : tout l'aspect de l'app, couleurs et thèmes en haut du fichier. `gabarito.woff2` : la police (Gabarito, licence libre dans `gabarito-licence.txt`).
 - `demenagement.js` et `supabase/functions/demenagement/` : passage depuis Firebase, à retirer quand vous l'aurez fait tous les deux.
 - `notifs.js` et `supabase/functions/notifier/` : les notifications sur les téléphones. La base les déclenche (trigger `push_prevenir`) ; pour tout couper : `update push_reglages set actif = false`.
 - `.github/workflows/visite.yml` : une petite visite par jour, pour que le projet Supabase gratuit ne se mette pas en pause.

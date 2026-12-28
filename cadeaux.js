@@ -165,7 +165,7 @@ export function afficher(liste, animer) {
     el("h2", { textContent: p.nom }));
 
   const seg = el("div", { className: "filtres", style: `--pos:${vue}` },
-    ...[["Idées", aOffrir.length], ["★ Coups de cœur", coups.length], ["Achetées", achetees.length]].map(([nom, n], v) =>
+    ...[["Idées", aOffrir.length], ["Coups de cœur", coups.length], ["Achetées", achetees.length]].map(([nom, n], v) =>
       el("button", { type: "button", className: v === vue ? "actif" : "", onclick: () => { vue = v; c.rafraichir(true); } },
         nom, el("span", { className: "compte", textContent: n }))));
 

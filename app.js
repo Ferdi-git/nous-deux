@@ -34,18 +34,19 @@ const ICONES = {
   endroits: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-4-4.5-7-7.5-7-11a7 7 0 0 1 14 0c0 3.5-3 6.5-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   envies: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
 };
-const COCHE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
-const POUBELLE = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d6456f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
-const DESSIN_CADEAU = '<svg viewBox="0 0 140 120"><ellipse cx="70" cy="110" rx="48" ry="7" fill="#d6456f22"/><rect x="30" y="50" width="80" height="56" rx="8" fill="var(--carte)" stroke="#f3c9d4" stroke-width="3"/><rect x="24" y="38" width="92" height="16" rx="5" fill="var(--haut)" stroke="#f3c9d4" stroke-width="3"/><path d="M70 38v68" stroke="#d6456f" stroke-width="6"/><path d="M70 38c-6-16-26-16-24-5s18 5 24 5c6 0 22 6 24-5s-18-11-24 5" fill="none" stroke="#d6456f" stroke-width="4"/><text x="104" y="30" font-size="18" fill="#ff8a65">♥</text></svg>';
+const REGLAGES = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>';
+const COCHE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sur-accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+const POUBELLE = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--fort)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+const DESSIN_CADEAU = '<svg viewBox="0 0 140 120"><ellipse cx="70" cy="110" rx="48" ry="7" fill="var(--haut)"/><rect x="30" y="50" width="80" height="56" rx="8" fill="var(--carte)" stroke="var(--accent)" stroke-width="3"/><rect x="24" y="38" width="92" height="16" rx="5" fill="var(--haut)" stroke="var(--accent)" stroke-width="3"/><path d="M70 38v68" stroke="var(--accent)" stroke-width="6"/><path d="M70 38c-6-16-26-16-24-5s18 5 24 5c6 0 22 6 24-5s-18-11-24 5" fill="none" stroke="var(--accent)" stroke-width="4"/><text x="104" y="30" font-size="18" fill="var(--accent)">♥</text></svg>';
 // Icônes proposées pour les restos : des plats, puis des drapeaux de cuisines.
 const ICONES_RESTOS = [..."🍕🍝🍣🍱🍙🍜🍛🥟🥡🍤🌮🌯🫔🍔🍟🌭🥙🧆🥗🥘🍲🫕🥩🍗🍖🦞🦪🐟🥐🥞🧇🍳🥯🧀🥖🍰🧁🍦🍩🍫☕🧋🍷🍺🍸🥂🌱"]
   .concat(["🇫🇷", "🇮🇹", "🇯🇵", "🇨🇳", "🇰🇷", "🇻🇳", "🇹🇭", "🇮🇳", "🇱🇧", "🇹🇷", "🇬🇷", "🇪🇸", "🇵🇹", "🇲🇽", "🇺🇸", "🇧🇷", "🇵🇪", "🇲🇦", "🇩🇿", "🇹🇳", "🇪🇹", "🇸🇳", "🇬🇧", "🇩🇪", "🇧🇪", "🇮🇱", "🇮🇷", "🇺🇦"]);
 const sol = '<ellipse cx="70" cy="110" rx="48" ry="7" fill="#d6456f22"/>';
 const DESSINS = {
-  notes: `<svg viewBox="0 0 140 120">${sol}<rect x="34" y="18" width="72" height="84" rx="10" fill="var(--postit2)" stroke="#f5c96b" stroke-width="3" transform="rotate(-6 70 60)"/><path d="M50 46h40M50 60h40M50 74h24" stroke="#e0b44f" stroke-width="4" stroke-linecap="round" transform="rotate(-6 70 60)"/><text x="104" y="26" font-size="20" fill="#ff8a65">♥</text></svg>`,
-  restos: `<svg viewBox="0 0 140 120">${sol}<circle cx="70" cy="66" r="38" fill="var(--carte)" stroke="#f3c9d4" stroke-width="3"/><circle cx="70" cy="66" r="24" fill="none" stroke="#f3c9d4" stroke-width="2"/><path d="M20 30v22a6 6 0 0 0 12 0V30M26 58v44M114 30c-7 7-7 24 0 30v42" stroke="#d6456f" stroke-width="4" stroke-linecap="round" fill="none"/><text x="62" y="74" font-size="20" fill="#ff8a65">♥</text></svg>`,
-  films: `<svg viewBox="0 0 140 120">${sol}<rect x="26" y="38" width="88" height="64" rx="12" fill="var(--carte)" stroke="#f3c9d4" stroke-width="3"/><path d="M60 56v28l24-14z" fill="#d6456f"/><path d="M38 38l14-18M66 38l14-18M94 38l10-13" stroke="#f3c9d4" stroke-width="3" stroke-linecap="round"/><text x="108" y="28" font-size="20" fill="#ff8a65">♥</text></svg>`,
-  envies: `<svg viewBox="0 0 140 120">${sol}<path d="M70 14l12 26 28 3-21 19 6 28-25-14-25 14 6-28-21-19 28-3z" fill="#ffd9a8" stroke="#f5a524" stroke-width="3" stroke-linejoin="round"/><text x="62" y="68" font-size="20" fill="#d6456f">♥</text></svg>`,
+  notes: `<svg viewBox="0 0 140 120">${sol}<rect x="34" y="18" width="72" height="84" rx="10" fill="var(--carte)" stroke="var(--accent)" stroke-width="3" transform="rotate(-6 70 60)"/><path d="M50 46h40M50 60h40M50 74h24" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" transform="rotate(-6 70 60)"/><text x="104" y="26" font-size="20" fill="var(--accent)">♥</text></svg>`,
+  restos: `<svg viewBox="0 0 140 120">${sol}<circle cx="70" cy="66" r="38" fill="var(--carte)" stroke="var(--accent)" stroke-width="3"/><circle cx="70" cy="66" r="24" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M20 30v22a6 6 0 0 0 12 0V30M26 58v44M114 30c-7 7-7 24 0 30v42" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" fill="none"/><text x="62" y="74" font-size="20" fill="var(--accent)">♥</text></svg>`,
+  films: `<svg viewBox="0 0 140 120">${sol}<rect x="26" y="38" width="88" height="64" rx="12" fill="var(--carte)" stroke="var(--accent)" stroke-width="3"/><path d="M60 56v28l24-14z" fill="var(--accent)"/><path d="M38 38l14-18M66 38l14-18M94 38l10-13" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><text x="108" y="28" font-size="20" fill="var(--accent)">♥</text></svg>`,
+  envies: `<svg viewBox="0 0 140 120">${sol}<path d="M70 14l12 26 28 3-21 19 6 28-25-14-25 14 6-28-21-19 28-3z" fill="var(--haut)" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/><text x="62" y="68" font-size="20" fill="var(--accent)">♥</text></svg>`,
 };
 
 // Pour ajouter une rubrique (séries, voyages…) : une entrée ici + son nom dans la table documents (dossier supabase/).
@@ -324,8 +325,8 @@ function carteSansBadge(col, item, index) {
       caseACocher, el("button", { type: "button", className: "titre", textContent: item.titre, onclick: ouvrir }));
   }
 
-  if (!r.notes) { // Notes : post-it de couleur
-    const c = el("button", { type: "button", className: "carte postit", onclick: ouvrir, style: `background:var(--postit${(index % 4) + 1})` },
+  if (!r.notes) { // Notes : post-it teinté de la couleur de qui l'a écrit
+    const c = el("button", { type: "button", className: "carte postit", onclick: ouvrir, style: item.auteur ? `--qui:${couleur(item.auteur)}` : "" },
       item.titre ? el("h2", { textContent: item.titre }) : "");
     if (item.texte) c.append(el("div", { className: "sous apercu", textContent: item.texte }));
     const par = el("div", { className: "par" });
@@ -519,7 +520,12 @@ function afficher(animer = false) {
     btnHumeur.append(humeur.bulle(autre) || "");
     btnHumeur.ariaLabel = `Humeur du jour (${prenom(autre)} : ${humeur.texte(autre) || "pas encore dit"})`;
   }
-  btnHumeur.hidden = !autre || !!(r.special && cadeaux.personneOuverte());
+  // Sur « Aujourd'hui », son humeur est déjà sur la photo du jour : la place sert à la recherche.
+  const accueil = onglet === "jour";
+  document.body.dataset.onglet = onglet;
+  btnHumeur.hidden = accueil || !autre || !!(r.special && cadeaux.personneOuverte());
+  $("#btn-chercher").hidden = $("#date").hidden = !accueil;
+  if (accueil) $("#date").textContent = new Date().toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long" });
   // Barre du bas : un bouton par rubrique, sauf les groupes (Carnet, Écrans) qui n'en ont qu'un.
   const monGroupe = groupeDe(onglet);
   if (monGroupe) dernier[monGroupe] = onglet;
@@ -612,14 +618,15 @@ function afficher(animer = false) {
   if (champRecherche.dataset.pour !== onglet) {
     champRecherche.dataset.pour = onglet;
     champRecherche.value = recherche[onglet] || "";
-    champRecherche.placeholder = "Rechercher dans " + r.nom.toLowerCase() + "…";
+    champRecherche.placeholder = "Rechercher…";
+    champRecherche.ariaLabel = "Rechercher dans " + r.nom.toLowerCase();
   }
   if (r.notes) {
     // Un seul bouton « Filtre » qui ouvre le choix du tri et des filtres.
     const actifs = (pasNote[onglet] ? 1 : 0) + (genreChoisi[onglet] ? 1 : 0);
-    const resume = [TRIS.find(([c]) => c === tri)[1], pasNote[onglet] ? "pas noté par moi" : "", genreChoisi[onglet] || ""].filter(Boolean).join(" · ");
-    $("#tri").replaceChildren(el("button", { type: "button", className: "bouton-filtre" + (actifs ? " on" : ""), onclick: () => ficheFiltre(onglet, items) },
-      el("span", { textContent: "⚙︎ Filtre" }), el("small", { textContent: resume })));
+    const resume = [TRIS.find(([c]) => c === tri)[1], pasNote[onglet] ? "pas noté par moi" : "", genreChoisi[onglet] || ""].filter(Boolean).join(", ");
+    $("#tri").replaceChildren(el("button", { type: "button", className: "bouton-filtre" + (actifs ? " on" : ""), ariaLabel: "Filtre : " + resume, onclick: () => ficheFiltre(onglet, items) },
+      dessin(REGLAGES), el("small", { textContent: resume })));
   }
 
   const barreFiltres = $("#filtres");
@@ -1261,7 +1268,7 @@ function ouvrirProfil() {
     el("button", { type: "button", className: cle === choisi ? "on" : "", ariaPressed: String(cle === choisi), onclick: () => {
       choisi = cle; dessinerThemes();
       coeur.appliquerTheme(cle); // aperçu immédiat
-    } }, el("i", { style: `background:linear-gradient(135deg,${t.a},${t.b})` }), `${t.emoji} ${t.nom}`)));
+    } }, el("i", { style: `background:linear-gradient(90deg,${t.a} 50%,${t.b} 50%)` }), `${t.emoji} ${t.nom}`)));
   dessinerThemes();
   const annuler = () => { coeur.appliquerTheme(avant); fermerFiche(); };
   const nouvelles = itemsDe("appli").some((i) => estNouveau("appli", i));
@@ -1452,15 +1459,15 @@ cadeaux.init({
 const commun = { el, avatar, prenom, toast, ecrire, autreUid, ouvrirFeuille, fermerFiche, estPhoto, jourParis: coeur.jourParis, moi: () => moi,
   rafraichir: () => { if (moi) afficher(); } };
 
-// Les lignes d'« Aujourd'hui », de la plus pressée à la plus tranquille.
+// Les lignes d'« Aujourd'hui », de la plus pressée à la plus tranquille. soir : ce qui se décide pour ce soir, dans une carte à part.
 function lignesDuJour() {
   const jour = coeur.jourParis(), l = [], r = repas.etat();
-  l.push(arrive.ligne());
-  l.push({ icone: "🍽️", titre: "Ce soir, on mange quoi ?", sous: r.texte, point: r.tour, faire: repas.ouvrir });
+  l.push({ ...arrive.ligne(), soir: true });
+  l.push({ icone: "🍽️", titre: "Ce soir, on mange quoi ?", sous: r.texte, point: r.tour, faire: repas.ouvrir, soir: true });
   const articles = articlesCourses(), reste = articles.filter((a) => !courses.coches.includes(a.cle)).length;
   const plats = (donnees.plats || []).filter((i) => i.semaine).map((i) => i.titre);
   if (articles.length || plats.length) l.push({ icone: "🛒", titre: reste ? `${reste} article${reste > 1 ? "s" : ""} à acheter` : articles.length ? "Tout est acheté ✓" : "Liste de courses", sous: plats.length ? "Cette semaine : " + plats.join(", ") : "Liste de courses", faire: ouvrirCourses });
-  l.push(cesoir.etat());
+  if (cesoir.etat()) l.push({ ...cesoir.etat(), soir: true });
   const s = [...(donnees.sorties || [])].filter((x) => x.jour >= jour).sort((a, b) => a.jour.localeCompare(b.jour))[0];
   if (s) l.push({ icone: "📅", titre: s.resto || "Une sortie", sous: s.jour === jour ? "C'est aujourd'hui !" : sorties.versDate(s.jour).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), faire: () => sorties.ouvrirJour(s.jour, s) });
   l.push(ceremonie.etat());
@@ -1470,7 +1477,7 @@ function lignesDuJour() {
   return l.filter(Boolean);
 }
 aujourdhui.init({ ...commun, ouvrirHumeur: humeur.ouvrir, humeur: humeur.texte, bulle: humeur.bulle, photos: photojour.bloc, lignes: lignesDuJour,
-  rechercher: rechercher.ouvrir, ajouter: () => rechercher.ajouter(),
+  ajouter: () => rechercher.ajouter(),
   arrivees: arrive.cartes, cartes: () => [prefere.bloc()],
   annonces: () => {
     const an = annee.duMoment();   // fin d'année : le bilan, en haut
@@ -1525,6 +1532,7 @@ const contenuLivre = (an) => {
 livre.init({ ...commun, contenu: contenuLivre });
 $("#btn-profil").onclick = ouvrirProfil;
 $("#btn-humeur").onclick = humeur.ouvrir;
+$("#btn-chercher").onclick = rechercher.ouvrir;
 
 $("#connexion").onsubmit = async (e) => {
   e.preventDefault();
