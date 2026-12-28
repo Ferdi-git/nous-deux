@@ -4,6 +4,8 @@ export const TMDB_CLE = "b13ef9d4b73b8b72fc399ffe61a50fa2";
 
 export const actif = TMDB_CLE !== "A_REMPLACER" && TMDB_CLE.trim() !== "";
 const IMAGES = "https://image.tmdb.org/t/p/w185";
+// Pour le mur d'affiches (films, séries).
+export const MOYENNE = (poster) => (poster || "").replace("/w185/", "/w342/");
 export const GRANDE = (poster) => (poster || "").replace("/w185/", "/w500/");
 const LOGOS = "https://image.tmdb.org/t/p/w92";
 

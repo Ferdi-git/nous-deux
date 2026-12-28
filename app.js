@@ -272,7 +272,7 @@ function photoCarree(fichier) {
 }
 
 // Une couleur de vignette qui dépend du titre (toujours la même pour un même titre).
-const TEINTES = [["#ff9a8b", "#d6456f"], ["#f6c26b", "#c2410c"], ["#9bb5ff", "#5b7cfa"], ["#8fd3a8", "#2f9e6b"], ["#c8b6ff", "#7950f2"], ["#ffb38a", "#e8590c"]];
+const TEINTES = ["#c93f68", "#b9410f", "#4664e0", "#26805a", "#7950f2", "#a8501a"];
 const hache = (t) => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 function etoiles(n) {
@@ -337,7 +337,8 @@ function carteSansBadge(col, item, index) {
   }
 
   // Films et restos
-  const [c1, c2] = TEINTES[hache(item.titre) % TEINTES.length];
+  const teinte = TEINTES[hache(item.titre) % TEINTES.length];
+  const mur = !!r.tmdb;   // films et séries : une affiche avec son texte dessous, sur deux colonnes
   // Film pas encore vu : les étoiles disent l'envie de le voir. Sinon : la note.
   const enAttente = r.aVu && !estVu(item);
   const notes = (enAttente ? item.envie : item.ratings) || {};
@@ -347,23 +348,23 @@ function carteSansBadge(col, item, index) {
     if (valeurs.length) badge = el("span", { className: "badge envie", textContent: "envie " + moyenne(valeurs).toLocaleString("fr-FR") + " ★" });
   } else if (!notes[moi.uid] && valeurs.length) badge = el("span", { className: "badge toi", textContent: "à toi !" });
   else if (valeurs.length) badge = el("span", { className: "badge", textContent: moyenne(valeurs).toLocaleString("fr-FR") + " ★" });
-  const c = el("div", { className: "carte notee" + (enAttente ? " a-voir" : "") + (col === "restos" || col === "plats" ? "" : " grande-vignette"), role: "button", tabIndex: 0, onclick: ouvrir },
+  const c = el("div", { className: "carte notee" + (enAttente ? " a-voir" : "") + (mur ? " affiche" : ""), role: "button", tabIndex: 0, onclick: ouvrir },
     item.poster
-      ? el("img", { className: "vignette", src: item.poster, alt: "Agrandir l'affiche", loading: "lazy",
-          onclick: (e) => { e.stopPropagation(); agrandir(item); } })
+      ? el("img", { className: "vignette", src: mur ? tmdb.MOYENNE(item.poster) : item.poster, alt: "", loading: "lazy" })
       : item.emoji
       ? el("span", { className: "vignette icone-resto", textContent: item.emoji })
-      : el("span", { className: "vignette", textContent: item.titre.charAt(0).toUpperCase(), style: `background:linear-gradient(160deg,${c1},${c2})` }),
+      : el("span", { className: "vignette", textContent: item.titre.charAt(0).toUpperCase(), style: `background:${teinte}` }),
     el("h2", { textContent: item.titre }),
-    badge || el("span"),
-    el("div", { className: "sous", textContent: col === "plats" ? lignesIngredients(item).join(", ") || item.commentaire || "" : item.details || item.commentaire || "" }));
+    badge || (mur ? "" : el("span")),
+    el("div", { className: "sous", textContent: col === "plats" ? lignesIngredients(item).join(", ") || item.commentaire || "" : mur ? [item.details, ...genresDe(item)].filter(Boolean).join(", ") : item.details || item.commentaire || "" }));
   const ligne = el("div", { className: "notes" });
   const uids = new Set([moi.uid, ...Object.keys(membres), ...Object.keys(notes)]);
   for (const uid of uids) {
-    ligne.append(el("span", {}, avatar(uid), notes[uid] ? etoiles(notes[uid]) : el("span", { className: "sous", textContent: enAttente ? "pas d'envie notée" : "pas encore noté" })));
+    ligne.append(el("span", {}, avatar(uid), mur ? el("b", { textContent: notes[uid] ? notes[uid] + " ★" : "–", ariaLabel: `${prenom(uid)} : ${notes[uid] ? notes[uid] + " sur 5" : "pas encore noté"}`, role: "img" })
+      : notes[uid] ? etoiles(notes[uid]) : el("span", { className: "sous", textContent: enAttente ? "pas d'envie notée" : "pas encore noté" })));
   }
   c.append(ligne);
-  const etiq = [...(item.tags || []), ...(r.tmdb ? genresDe(item) : [])];
+  const etiq = item.tags || [];
   if (etiq.length) c.append(el("div", { className: "etiquettes" }, ...etiq.map((t) => el("span", { textContent: t }))));
   if (col === "plats") {
     // Case « Cette semaine » : le plat part dans la liste de courses.
@@ -546,6 +547,7 @@ function afficher(animer = false) {
     return b;
   });
   $("#onglets").replaceChildren(...boutons);
+  $("#liste").classList.toggle("mur", !!r.tmdb);
   $("#ajouter").hidden = false;
   const outils = $("#outils");
 
@@ -630,7 +632,7 @@ function afficher(animer = false) {
   }
 
   const barreFiltres = $("#filtres");
-  barreFiltres.hidden = !r.filtres;
+  barreFiltres.hidden = !r.filtres || !items.length;
   let visibles = items;
   if (!barreFiltres.hidden) {
     const choisi = filtre[onglet] || 0;
@@ -673,34 +675,27 @@ function afficher(animer = false) {
     : (filtre[onglet] === 1 ? r.rienPremier || "Tout est noté, bravo !" : "Rien de noté pour l'instant.") });
   const cartes = onglet === "films" && !cherche && !pasNote[onglet] && !genreChoisi[onglet] ? avecSagas(visibles, comparer) : visibles.map((i, n) => carte(onglet, i, n));
   // Restos : bouton « Ce soir, on mange quoi ? » (notes d'envie) en haut de la liste.
-  const enTete = [];
-  if (onglet === "films" && cesoir.etat()) enTete.push(aujourdhui.ligne(cesoir.etat()));
+  const enTete = [], raccourcis = [];
+  if (onglet === "films" && cesoir.etat()) raccourcis.push(cesoir.etat());
   if (onglet === "appli" && items.length) enTete.push(el("p", { className: "bandeau-claude", textContent: "✅ Claude voit chaque idée. Il suffit de lui demander « quoi de neuf dans les idées ? »" }));
   if (onglet === "plats" && items.length) {
     const choisis = items.filter((i) => i.semaine);
     const nb = articlesCourses().length, reste = articlesCourses().filter((a) => !courses.coches.includes(a.cle)).length;
-    enTete.push(el("button", { type: "button", className: "bouton-repas", onclick: ouvrirCourses },
-      el("span", { className: "icone-repas icone-courses", textContent: "🛒" }),
-      el("span", {}, el("b", { textContent: "Liste de courses" }), el("small", { textContent: !choisis.length
-        ? "Choisissez les plats de la semaine, je fais la liste"
-        : `${choisis.length} plat${choisis.length > 1 ? "s" : ""} · ${nb ? (reste ? `${reste} article${reste > 1 ? "s" : ""} à acheter` : "tout est acheté ✓") : "ajoutez leurs ingrédients"}` }))));
+    raccourcis.push({ icone: "🛒", titre: "Liste de courses", faire: ouvrirCourses, court: !choisis.length ? "Choisissez les plats de la semaine"
+      : nb ? (reste ? `${reste} article${reste > 1 ? "s" : ""} à acheter` : "Tout est acheté ✓") : "Ajoutez les ingrédients" });
   }
   if (onglet === "restos") {
     const e = repas.etat();
-    const b = el("button", { type: "button", className: "bouton-repas", onclick: repas.ouvrir },
-      dessin(ICONES.restos, { className: "icone-repas" }),
-      el("span", {}, el("b", { textContent: "Ce soir, on mange quoi ?" }), el("small", { textContent: e.texte })));
-    if (e.tour) b.append(el("i", { className: "point-repas" }));
-    enTete.push(b);
+    raccourcis.push({ icone: "🍝", titre: "On mange quoi ce soir ?", sous: e.texte, court: e.court, point: e.tour, faire: repas.ouvrir });
   }
   // « Noter à la chaîne » : tout ce que je n'ai pas noté. D'abord ce qui est déjà vu ou testé, puis les plus récents.
   const aNoter = r.notes ? items.filter((i) => !maNote(r, i)).sort((a, b) => estVu(b) - estVu(a) || (b.cree || 0) - (a.cree || 0)) : [];
   if (aNoter.length) {
     const cle = onglet;
-    enTete.push(el("button", { type: "button", className: "bouton-noter", onclick: () => noter.ouvrir({ r, col: colDe(cle),
-      ids: aNoter.map((i) => i.id), trouver: (id) => itemsDe(cle).find((i) => i.id === id) }) },
-      el("span", { textContent: "🔥" }), el("span", {}, el("b", { textContent: "Noter à la chaîne" }), el("small", { textContent: `${aNoter.length} pas encore noté${aNoter.length > 1 ? "s" : ""} par toi` }))));
+    raccourcis.push({ icone: "🔥", titre: "Noter à la chaîne", court: `${aNoter.length} à noter`, faire: () => noter.ouvrir({ r, col: colDe(cle),
+      ids: aNoter.map((i) => i.id), trouver: (id) => itemsDe(cle).find((i) => i.id === id) }) });
   }
+  if (raccourcis.length) enTete.push(el("div", { className: "tuiles" }, ...raccourcis.map(aujourdhui.tuile)));
   liste.replaceChildren(...enTete, ...(items.length
     ? (visibles.length ? cartes : [rienIci])
     : [el("div", { className: "vide" }, dessin(DESSINS[r.dessin || onglet]), el("b", { textContent: titreVide }),
@@ -1281,14 +1276,16 @@ function ouvrirProfil() {
       el("span", { textContent: "Mon humeur du jour" }), el("span", { textContent: humeur.texte(moi.uid) || "À choisir" }), "›"),
     el("label", {}, "Mon prénom", nom),
     el("div", { className: "groupe" }, "Mon thème", pastilles),
-    notifs.ligne(annuler),
-    el("button", { type: "button", className: "lien-idees", onclick: () => {
-      annuler(); marquerVu(onglet); cadeaux.fermerPersonne();
-      if (onglet !== "appli") avantIdees = onglet;
-      onglet = "appli"; scrollTo(0, 0); afficher(true);
-    } }, el("span", { textContent: "💡 Idées pour l'app" }), nouvelles ? el("span", { className: "nouveau", textContent: "nouveau" }) : el("span", { className: "compte", textContent: itemsDe("appli").length }), "›"),
-    ...[["🎞️ Nos souvenirs", souvenirs.ouvrir], ["🧭 Mes onglets", onglets.ouvrir], ["💾 Garder une copie", copie.ouvrir]].map(([nom, faire]) =>
-      el("button", { type: "button", className: "lien-idees", onclick: () => { annuler(); faire(); } }, el("span", { textContent: nom }), "›")),
+    el("div", { className: "liste-liens" },
+      notifs.ligne(annuler),
+      el("button", { type: "button", className: "lien-idees", onclick: () => {
+        annuler(); marquerVu(onglet); cadeaux.fermerPersonne();
+        if (onglet !== "appli") avantIdees = onglet;
+        onglet = "appli"; scrollTo(0, 0); afficher(true);
+      } }, el("span", { textContent: "💡 Idées pour l'app" }), nouvelles ? el("span", { className: "nouveau", textContent: "nouveau" }) : el("span", { className: "compte", textContent: itemsDe("appli").length }), "›"),
+      ...[["🎞️ Nos souvenirs", souvenirs.ouvrir], ["🧭 Mes onglets", onglets.ouvrir], ["💾 Garder une copie", copie.ouvrir]].map(([nom, faire]) =>
+        el("button", { type: "button", className: "lien-idees", onclick: () => { annuler(); faire(); } }, el("span", { textContent: nom }), "›"))
+    ),
     el("div", { className: "actions" },
       el("button", { type: "button", textContent: "Annuler", onclick: annuler }),
       el("button", { className: "principal", textContent: "Enregistrer" })),
@@ -1462,14 +1459,14 @@ const commun = { el, avatar, prenom, toast, ecrire, autreUid, ouvrirFeuille, fer
 // Les lignes d'« Aujourd'hui », de la plus pressée à la plus tranquille. soir : ce qui se décide pour ce soir, dans une carte à part.
 function lignesDuJour() {
   const jour = coeur.jourParis(), l = [], r = repas.etat();
-  l.push({ ...arrive.ligne(), soir: true });
-  l.push({ icone: "🍽️", titre: "Ce soir, on mange quoi ?", sous: r.texte, point: r.tour, faire: repas.ouvrir, soir: true });
+  if (arrive.ligne()) l.push({ ...arrive.ligne(), soir: true });
+  l.push({ icone: "🍝", titre: "On mange quoi ?", sous: r.texte, court: r.court, point: r.tour, faire: repas.ouvrir, soir: true });
   const articles = articlesCourses(), reste = articles.filter((a) => !courses.coches.includes(a.cle)).length;
   const plats = (donnees.plats || []).filter((i) => i.semaine).map((i) => i.titre);
   if (articles.length || plats.length) l.push({ icone: "🛒", titre: reste ? `${reste} article${reste > 1 ? "s" : ""} à acheter` : articles.length ? "Tout est acheté ✓" : "Liste de courses", sous: plats.length ? "Cette semaine : " + plats.join(", ") : "Liste de courses", faire: ouvrirCourses });
-  if (cesoir.etat()) l.push({ ...cesoir.etat(), soir: true });
+  if (cesoir.etat()) l.push({ ...cesoir.etat(), titre: "On regarde quoi ?", soir: true });
   const s = [...(donnees.sorties || [])].filter((x) => x.jour >= jour).sort((a, b) => a.jour.localeCompare(b.jour))[0];
-  if (s) l.push({ icone: "📅", titre: s.resto || "Une sortie", sous: s.jour === jour ? "C'est aujourd'hui !" : sorties.versDate(s.jour).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), faire: () => sorties.ouvrirJour(s.jour, s) });
+  if (s) l.push({ icone: sorties.pastilleDate(s.jour), titre: s.resto || "Une sortie", sous: s.jour === jour ? "C'est aujourd'hui !" : sorties.versDate(s.jour).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), faire: () => sorties.ouvrirJour(s.jour, s) });
   l.push(ceremonie.etat());
   const mois = film.duMoment(jour);
   if (mois) l.push({ icone: "🎞️", titre: "Le film du mois est prêt", sous: "Vos photos de " + film.nomMois(mois), faire: () => film.ouvrir(mois) });

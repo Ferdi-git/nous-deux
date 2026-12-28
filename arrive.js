@@ -44,7 +44,7 @@ export function cartes() {
     el("button", { type: "button", textContent: "Je suis là", onclick: () => c.ecrire(store.supprimer("reglages", m.id)) }))));
   return l;
 }
-export const ligne = () => (de(c.moi().uid) ? null : { icone: "🏠", titre: "J'arrive", sous: "Prévenir que tu es en route", faire: ouvrir });
+export const ligne = () => (de(c.moi().uid) ? null : { icone: "🏠", titre: "J'arrive", sous: "Prévenir que tu es en route", court: "Prévenir", faire: ouvrir });
 
 export function ouvrir() {
   const { el } = c;

@@ -62,17 +62,18 @@ const classementValide = (cl, tete) => Array.isArray(cl) && cl.length === tete.l
 
 // État pour le bouton dans Restos.
 export function etat() {
-  if (!c?.moi() || !jour) return { texte: "Chacun note les cuisines en secret", tour: false };
+  if (!c?.moi() || !jour) return { texte: "Chacun note les cuisines en secret", court: "Vote secret", tour: false };
   const a = doc[moiUid()], b = doc[autreUid()];
   const nom = c.prenom(autreUid());
-  if (!a?.notes) return { texte: b?.notes ? `${nom} a déjà voté, à toi !` : "Chacun note les cuisines en secret", tour: !!b?.notes };
-  if (!b?.notes) return { texte: `En attente du vote de ${nom}…`, tour: false };
+  if (!a?.notes) return { texte: b?.notes ? `${nom} a déjà voté, à toi !` : "Chacun note les cuisines en secret", court: b?.notes ? "À toi !" : "Vote secret", tour: !!b?.notes };
+  if (!b?.notes) return { texte: `En attente du vote de ${nom}…`, court: `On attend ${nom}`, tour: false };
   const { tete, lignes } = calcul();
-  if (!tete.length) return { texte: "Aucune cuisine ne plaît aux deux, revotez !", tour: false };
-  if (tete.length === 1) return { texte: `Ce soir : ${tete[0]} 🎉`, tour: false };
-  if (!classementValide(a.classement, tete)) return { texte: `Égalité ! Classe ${tete.length} cuisines pour départager`, tour: true };
-  if (!classementValide(b.classement, tete)) return { texte: `Départage : en attente de ${nom}…`, tour: false };
-  return { texte: `Ce soir : ${departage(tete, lignes).gagnante} 🎉`, tour: false };
+  if (!tete.length) return { texte: "Aucune cuisine ne plaît aux deux, revotez !", court: "Revotez !", tour: false };
+  if (tete.length === 1) return { texte: `Ce soir : ${tete[0]} 🎉`, court: `${tete[0]} 🎉`, tour: false };
+  if (!classementValide(a.classement, tete)) return { texte: `Égalité ! Classe ${tete.length} cuisines pour départager`, court: "Égalité, à toi !", tour: true };
+  if (!classementValide(b.classement, tete)) return { texte: `Départage : en attente de ${nom}…`, court: `On attend ${nom}`, tour: false };
+  const { gagnante } = departage(tete, lignes);
+  return { texte: `Ce soir : ${gagnante} 🎉`, court: `${gagnante} 🎉`, tour: false };
 }
 export const aMoiDeVoter = () => etat().tour;
 

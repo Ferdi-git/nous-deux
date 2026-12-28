@@ -6,15 +6,15 @@
    --sur-toile et --sur-accent = le texte posé dessus. Le bloc "dark" s'applique quand le téléphone est en mode sombre. */
 :root {
   --toile: #c2416b; --sur-toile: #fff; --fond: #fff4f7; --haut: #ffd9e3; --carte: #fff; --texte: #3a1524; --doux: #7d5667; --bord: #f1d3dd;
-  --accent: #c2416b; --sur-accent: #fff; --fort: #a52d56; --etoile: #f0a020; --vide-etoile: #ecd6de;
+  --accent: #c2416b; --sur-accent: #fff; --fort: #a52d56; --etoile: #c97f06; --vide-etoile: #ecd6de;
   --champ: #fdebf1; --leve: 0 8px 28px #3a152426; --verre: #ffffffcc;
-  --toi: #e4eaff; --toi-texte: #3548b0; --fait: #fff9fb; --rouge: #cf3037;
+  --toi: #e4eaff; --toi-texte: #3548b0; --fait: #fff9fb; --rouge: #cf3037; --part-teinte: 100%;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --toile: #5c1d37; --sur-toile: #ffe9f0; --fond: #1b0d14; --haut: #4d1d32; --carte: #2a1620; --texte: #fbeaf0; --doux: #c9a3b2; --bord: #4a2a39;
-    --accent: #f27ba1; --sur-accent: #38091c; --fort: #ff9dbb; --vide-etoile: #573846; --champ: #3a202c; --leve: 0 8px 28px #0009; --verre: #2a1620cc;
-    --toi: #262d57; --toi-texte: #b9c4ff; --fait: #22111a; --rouge: #ff7a7f;
+    --accent: #f27ba1; --sur-accent: #38091c; --fort: #ff9dbb; --etoile: #f5b13d; --vide-etoile: #573846; --champ: #3a202c; --leve: 0 8px 28px #0009; --verre: #2a1620cc;
+    --toi: #262d57; --toi-texte: #b9c4ff; --fait: #22111a; --rouge: #ff7a7f; --part-teinte: 20%;
   }
 }
 
@@ -53,7 +53,7 @@ body:has(#connexion:not([hidden])) { background: var(--toile); color: var(--sur-
 header { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: 640px; margin: auto; padding: 16px 18px 4px; min-height: 66px; }
 .titres { margin-right: auto; min-width: 0; }
 header h1 { font-size: 31px; font-weight: 700; line-height: 1.05; letter-spacing: -.3px; }
-#date { font-size: 15px; opacity: .88; }
+#date { font-size: 15px; }
 #date::first-letter { text-transform: uppercase; }
 #btn-chercher { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--sur-toile) 18%, transparent); color: inherit; }
 #btn-profil, #btn-humeur { flex: none; position: relative; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 17px; font-weight: 700; box-shadow: 0 0 0 2px var(--sur-toile); }
@@ -82,21 +82,23 @@ header h1 { font-size: 31px; font-weight: 700; line-height: 1.05; letter-spacing
 .etoiles em { color: var(--vide-etoile); font-style: normal; }
 .avatar { flex: none; width: 20px; height: 20px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 700; font-style: normal; }
 
-/* Filtres Tous / À voir / Vus : un interrupteur à 3 positions comme sur iPhone */
-.filtres { --pos: 0; position: relative; max-width: 608px; margin: 4px auto 0; width: calc(100% - 32px); display: grid; grid-template-columns: repeat(3, 1fr); background: var(--haut); border-radius: 14px; padding: 3px; }
-.filtres::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 11px; background: var(--carte); transform: translateX(calc(var(--pos) * 100%)); transition: transform .3s cubic-bezier(.2, .9, .3, 1.1); }
-.filtres button { position: relative; background: none; padding: 8px 4px; font-size: 15px; color: var(--texte); border-radius: 11px; display: flex; justify-content: center; align-items: center; gap: 6px; }
-.filtres button.actif { color: var(--texte); }
+/* Filtres. Dans le bandeau : un interrupteur plein. Sous le bandeau (Tous / À voir / Vus) : de simples onglets soulignés,
+   pour qu'on voie tout de suite lequel des deux commande l'autre. */
+.filtres { --pos: 0; position: relative; max-width: 608px; margin: 4px auto 0; width: calc(100% - 32px); display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; }
 /* La pastille qui glisse ne doit jamais dépasser : sinon le téléphone élargit toute la page (de Sorties à Écrans). */
 .filtres { overflow: hidden; }
+.filtres::before { content: ""; position: absolute; left: 3px; bottom: 0; width: calc((100% - 6px) / 3); height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); transform: translateX(calc(var(--pos) * 100%)); transition: transform .3s cubic-bezier(.2, .9, .3, 1); }
+.filtres:not(.carnet) { padding-block: 0; box-shadow: inset 0 -1px var(--bord); }
+.filtres button { position: relative; background: none; min-height: 44px; padding: 8px 4px; font-size: 16px; color: var(--doux); border-radius: 11px; display: flex; justify-content: center; align-items: center; gap: 6px; }
+.filtres button.actif { color: var(--texte); font-weight: 700; }
 .filtres button:focus-visible { outline-offset: -3px; }
-.compte { font-size: 14px; font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
+.compte { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .rien { text-align: center; color: var(--doux); padding: 40px 16px; }
 
 /* « Nouveau » */
 .carte { position: relative; }
 .nouvelle { box-shadow: 0 0 0 2px var(--accent); }
-.nouveau { position: absolute; top: -8px; left: 14px; background: var(--accent); color: var(--sur-accent); font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 99px; }
+.nouveau { position: absolute; top: -10px; left: 14px; background: var(--accent); color: var(--sur-accent); font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; }
 nav button { position: relative; }
 .point { position: absolute; top: 4px; left: calc(50% + 10px); width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--carte); }
 
@@ -104,18 +106,18 @@ nav button { position: relative; }
 /* ---------- Thèmes ---------- */
 /* Chaque thème remplace quelques couleurs. « Nuit » est toujours sombre. */
 html[data-t=ocean] { --toile: #2259b5; --fond: #f1f6ff; --haut: #cfe1ff; --texte: #10264a; --doux: #526a8f; --bord: #d3e0f5; --accent: #2259b5; --fort: #1c4c9d; --vide-etoile: #d5deec; --champ: #e6effd; --fait: #f8fbff; --leve: 0 8px 28px #10264a26; }
-html[data-t=sauge] { --toile: #2f7350; --fond: #f2f9f3; --haut: #cdebd6; --texte: #142e20; --doux: #4f6d5c; --bord: #d0e5d7; --accent: #2f7350; --fort: #245f40; --etoile: #dc9a14; --vide-etoile: #d3e0d7; --champ: #e4f2e8; --fait: #f9fdfa; --leve: 0 8px 28px #142e2026; }
+html[data-t=sauge] { --toile: #2f7350; --fond: #f2f9f3; --haut: #cdebd6; --texte: #142e20; --doux: #4f6d5c; --bord: #d0e5d7; --accent: #2f7350; --fort: #245f40; --etoile: #b97a08; --vide-etoile: #d3e0d7; --champ: #e4f2e8; --fait: #f9fdfa; --leve: 0 8px 28px #142e2026; }
 html[data-t=peche] { --toile: #c44a12; --fond: #fff5ee; --haut: #ffdcc4; --texte: #40200e; --doux: #835d47; --bord: #f5d9c7; --accent: #c44a12; --fort: #a33a0a; --vide-etoile: #edd9cc; --champ: #ffece0; --fait: #fffaf6; --leve: 0 8px 28px #40200e26; }
 @media (prefers-color-scheme: dark) {
   html[data-t=ocean] { --toile: #17386f; --sur-toile: #e8f0ff; --fond: #0b1424; --haut: #1b3a6e; --carte: #152238; --texte: #e8f0fc; --doux: #9db2d1; --bord: #2a3d5c; --accent: #7fb0ff; --sur-accent: #06204a; --fort: #a3c6ff; --vide-etoile: #37486a; --champ: #1e2f4c; --fait: #101b2e; --verre: #152238cc; --leve: 0 8px 28px #0009; }
-  html[data-t=sauge] { --toile: #1c4a33; --sur-toile: #e6f6ec; --fond: #0c1711; --haut: #1f4a34; --carte: #16261d; --texte: #e6f4ea; --doux: #9dbba9; --bord: #2b4335; --accent: #79cf9c; --sur-accent: #06301a; --fort: #96deb3; --vide-etoile: #385244; --champ: #203529; --fait: #111e17; --verre: #16261dcc; --leve: 0 8px 28px #0009; }
+  html[data-t=sauge] { --toile: #1c4a33; --sur-toile: #e6f6ec; --fond: #0c1711; --haut: #1f4a34; --carte: #16261d; --texte: #e6f4ea; --doux: #9dbba9; --bord: #2b4335; --accent: #79cf9c; --sur-accent: #06301a; --fort: #96deb3; --etoile: #f5b13d; --vide-etoile: #385244; --champ: #203529; --fait: #111e17; --verre: #16261dcc; --leve: 0 8px 28px #0009; }
   html[data-t=peche] { --toile: #6b2c0f; --sur-toile: #ffeee4; --fond: #1a0f09; --haut: #5a2a13; --carte: #2a1a11; --texte: #fbede4; --doux: #cba893; --bord: #4b3022; --accent: #ff9a62; --sur-accent: #3d1503; --fort: #ffb288; --vide-etoile: #573d2f; --champ: #3a2518; --fait: #21140d; --verre: #2a1a11cc; --leve: 0 8px 28px #0009; }
 }
 html[data-t=nuit] {
   color-scheme: dark;
   --toile: #35286b; --sur-toile: #f0ecff; --fond: #15102b; --haut: #3c2f75; --carte: #221a42; --texte: #eeeaff; --doux: #aea5d6; --bord: #3b3168;
   --accent: #b39cff; --sur-accent: #1f0f52; --fort: #c9b8ff; --etoile: #fbbf24; --vide-etoile: #463b75; --champ: #2f2558; --verre: #221a42cc;
-  --toi: #24346b; --toi-texte: #bccbff; --leve: 0 8px 28px #000a; --fait: #1b1437; --rouge: #ff7a8a;
+  --toi: #24346b; --toi-texte: #bccbff; --leve: 0 8px 28px #000a; --fait: #1b1437; --rouge: #ff7a8a; --part-teinte: 20%;
 }
 
 /* ---------- Bouton cœur au milieu de la barre + écran Je t'aime ---------- */
@@ -157,7 +159,7 @@ html[data-t=nuit] {
 .avatar.grand { width: 64px; height: 64px; font-size: 28px; }
 .tete-profil h3 { font-size: 22px; }
 .themes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.themes button { padding: 6px 2px 8px; border-radius: 16px; font-size: 11px; font-weight: 700; color: var(--texte); border: 2px solid transparent; display: grid; gap: 5px; justify-items: center; }
+.themes button { padding: 6px 2px 8px; border-radius: 16px; font-size: 12px; letter-spacing: -.2px; font-weight: 700; color: var(--texte); border: 2px solid transparent; display: grid; gap: 5px; justify-items: center; }
 .themes button i { display: block; width: 100%; height: 38px; border-radius: 11px; }
 .themes button.on { border-color: var(--accent); background: var(--haut); }
 
@@ -165,11 +167,13 @@ html[data-t=nuit] {
 .retour { background: none; padding: 6px 0; font-size: 22px; color: inherit; font-weight: 700; text-align: left; }
 #btn-modifier { width: 42px; height: 42px; padding: 0; border-radius: 50%; background: var(--carte); color: var(--doux); font-weight: 700; }
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
-.personne { display: grid; justify-items: center; align-content: start; gap: 4px; text-align: center; padding: 16px 10px 14px; }
-.personne b { font-size: 16px; }
-.personne .sous { font-size: 13px; }
+/* Une couleur par personne : la case entière la porte (--teinte vient de cadeaux.js). */
+.personne { display: grid; align-content: end; gap: 2px; min-height: 150px; padding: 14px 16px; background: color-mix(in srgb, var(--teinte, var(--carte)) var(--part-teinte), var(--carte)); }
+.emoji-personne { font-size: 46px; line-height: 1; margin-bottom: auto; padding-bottom: 14px; }
+.personne b { font-size: 19px; font-weight: 700; line-height: 1.2; }
+.personne .sous { color: var(--texte); opacity: .8; }
 .pastille { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; }
-.ajout { background: none; box-shadow: none; border: 2px dashed var(--bord); color: var(--fort); font-weight: 700; align-content: center; min-height: 150px; }
+.ajout { background: none; box-shadow: none; border: 2px dashed var(--bord); color: var(--fort); font-weight: 700; align-content: center; text-align: center; }
 .hero { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 0 0 4px; }
 .hero .pastille { width: 84px; height: 84px; font-size: 44px; }
 .hero h2 { font-size: 28px; }
@@ -229,19 +233,20 @@ select { -webkit-appearance: none; appearance: none; }
 .carte.notee { cursor: pointer; }
 
 /* Carnet : interrupteur Notes / À faire */
-.filtres.carnet { margin: 8px auto 0; background: color-mix(in srgb, var(--sur-toile) 18%, transparent); }
+.filtres.carnet { margin: 8px auto 0; border-radius: 14px; background: #0000002e; }
 .filtres.deux.carnet { max-width: 608px; width: calc(100% - 32px); margin: 8px auto 0; }
-.filtres.carnet::before { background: var(--carte); }
+.filtres.carnet::before { top: 3px; bottom: 3px; height: auto; border-radius: 11px; background: var(--carte); }
 .filtres.carnet button { color: var(--sur-toile); font-size: 16px; padding: 9px 4px; }
 .filtres.carnet button.actif { color: var(--fort); }
 .filtres.carnet .point { background: var(--sur-toile); }
-.bandeau-haut ~ .filtres, .bandeau-haut ~ .progression { margin-top: 14px; }
+.bandeau-haut ~ .filtres { margin-top: 6px; }
+.bandeau-haut ~ .progression { margin-top: 14px; }
 .filtres button .point { position: static; display: inline-block; width: 8px; height: 8px; border: 0; margin-left: -2px; }
 
 /* Restos : tags */
 .rangee-tags { max-width: 640px; margin: 8px auto 0; padding: 0 16px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .rangee-tags::-webkit-scrollbar { display: none; }
-.rangee-tags button, .choix-tags button { flex: none; padding: 7px 13px; border-radius: 99px; background: var(--carte); font-size: 14px; font-weight: 600; color: var(--doux); white-space: nowrap; }
+.rangee-tags button, .choix-tags button { flex: none; min-height: 40px; padding: 7px 14px; border-radius: 99px; background: var(--carte); font-size: 14px; font-weight: 600; color: var(--doux); white-space: nowrap; }
 .rangee-tags button.on, .choix-tags button.on { background: var(--accent); color: var(--sur-accent); }
 .etiquettes { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .etiquettes span { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--champ); color: var(--doux); }
@@ -260,11 +265,11 @@ img.vignette { object-fit: cover; background: var(--champ); }
 .suggestion:active { background: var(--champ); }
 .suggestion img, .sans-affiche { width: 36px; height: 54px; border-radius: 7px; object-fit: cover; flex: none; background: var(--champ); display: grid; place-items: center; }
 .suggestion b { display: block; font-size: 15px; color: var(--texte); }
-.suggestion small { color: var(--doux); font-size: 12px; }
+.suggestion small { color: var(--doux); font-size: 13px; }
 
 /* Notes : la teinte dit qui a écrit (--qui = la couleur de la personne). */
 .postit { display: grid; gap: 4px; background: color-mix(in srgb, var(--qui, var(--carte)) 13%, var(--carte)); }
-.par { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--doux); margin-top: 4px; }
+.par { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--doux); margin-top: 4px; }
 
 /* À faire */
 .progression { max-width: 640px; margin: 0 auto; padding: 0 18px; display: grid; gap: 6px; font-size: 13px; color: var(--doux); }
@@ -291,7 +296,7 @@ img.vignette { object-fit: cover; background: var(--champ); }
 .vide button { margin-top: 6px; }
 
 /* Bouton + */
-#ajouter { position: fixed; right: 18px; bottom: calc(84px + env(safe-area-inset-bottom)); width: 60px; height: 60px; padding: 0; border-radius: 22px; background: var(--accent); display: grid; place-items: center; box-shadow: var(--leve); color: var(--sur-accent); z-index: 3; }
+#ajouter { position: fixed; right: 18px; bottom: calc(80px + env(safe-area-inset-bottom)); width: 56px; height: 56px; padding: 0; border-radius: 22px; background: var(--accent); display: grid; place-items: center; box-shadow: var(--leve); color: var(--sur-accent); z-index: 3; }
 
 /* Barre d'onglets, posée en bas de l'écran. À peine transparente : un fond opaque par-dessus la carte des endroits en efface une bande en haut (Chrome). */
 nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(68px + env(safe-area-inset-bottom)); padding: 0 max(4px, 50% - 280px) env(safe-area-inset-bottom); background: color-mix(in srgb, var(--carte) 97%, transparent); border-top: 1px solid var(--bord); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; z-index: 3; }
@@ -370,7 +375,7 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 #form-grand { position: relative; background: var(--carte); border-radius: 26px; padding: 14px; display: grid; gap: 8px; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; text-align: center; }
 .grande-image { width: 100%; max-height: 62dvh; object-fit: contain; border-radius: 16px; background: var(--champ); }
 #form-grand h3 { font-size: 20px; }
-.fermer { position: sticky; top: 0; justify-self: end; margin-bottom: -44px; z-index: 2; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #0008; color: #fff; font-size: 16px; }
+.fermer { position: sticky; top: 0; justify-self: end; margin-bottom: -52px; z-index: 2; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #0008; color: #fff; font-size: 16px; }
 .ou-regarder { display: grid; gap: 10px; text-align: left; padding: 10px 2px 2px; border-top: 1px solid var(--bord); }
 .plateformes { display: grid; gap: 6px; }
 .plateformes .libelle { font-size: 13px; font-weight: 700; color: var(--doux); }
@@ -394,28 +399,17 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .petit { font-size: 12px; }
 .plateforme.sans-logo { padding: 4px 10px; }
 .bandeau-claude { background: var(--haut); color: var(--fort); border-radius: 14px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
-/* Films, séries : miniatures environ deux fois plus grandes */
-.notee.grande-vignette { grid-template-columns: 84px 1fr auto; column-gap: 14px; }
-.grande-vignette .vignette { grid-row: 1 / span 5; width: 84px; height: 120px; border-radius: 14px; font-size: 34px; }
-.grande-vignette .icone-resto { font-size: 44px; }
-.grande-vignette .notes { flex-direction: column; gap: 4px; }
-.grande-vignette .case-vu { grid-column: 2 / 4; }
 
 /* ---------- Notes d'envie (repas) ---------- */
-.bouton-repas { position: relative; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 18px; padding: 14px; color: var(--texte); background: var(--haut); }
-.icone-repas { color: var(--fort); }
-.bouton-repas b { display: block; font-size: 17px; }
-.bouton-repas small { font-size: 13px; font-weight: 500; opacity: .92; }
-.icone-repas svg { width: 34px; height: 34px; display: block; }
 .point-repas { margin-left: auto; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
 .repas { display: grid; gap: 10px; }
 .pastille-repas { justify-self: start; font-size: 12px; font-weight: 700; color: var(--fort); background: var(--haut); padding: 4px 10px; border-radius: 99px; }
-.legende-envie { display: grid; grid-template-columns: 112px repeat(4, minmax(0, 1fr)); gap: 4px; font-size: 11px; font-weight: 700; color: var(--doux); text-align: center; }
+.legende-envie { display: grid; grid-template-columns: 112px repeat(4, minmax(0, 1fr)); gap: 4px; font-size: 12px; font-weight: 700; color: var(--doux); text-align: center; }
 .legende-envie span:first-child { grid-column: 2; }
 .ligne-envie { display: grid; grid-template-columns: 108px 1fr; gap: 4px; align-items: center; background: var(--champ); border-radius: 16px; padding: 6px 6px 6px 12px; }
 .ligne-envie b { font-size: 15px; text-transform: capitalize; }
 .notes-envie { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.notes-envie button { height: 36px; padding: 0; border-radius: 11px; background: var(--carte); color: var(--doux); font-weight: 700; }
+.notes-envie button { height: 44px; padding: 0; border-radius: 11px; background: var(--carte); color: var(--doux); font-weight: 700; }
 .notes-envie button.on { background: var(--accent); color: var(--sur-accent); }
 .qui-a-vote { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .qui { display: grid; justify-items: center; gap: 4px; background: var(--champ); border-radius: 18px; padding: 14px 6px; }
@@ -452,7 +446,7 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .ligne-categorie { display: grid; grid-template-columns: 1fr auto 36px; gap: 8px; align-items: center; }
 .ligne-categorie input { padding: 9px 12px; }
 .ligne-categorie .sous { font-size: 12px; }
-.retirer-cat { width: 36px; height: 36px; padding: 0; border-radius: 50%; color: var(--rouge); }
+.retirer-cat { width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--rouge); }
 
 
 /* Cadeaux : +N photos, note repliée */
@@ -469,7 +463,7 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .num-photo { font-weight: 700; }
 
 /* Bouton « Filtre » (restos, films, séries, cadeaux) */
-.bouton-filtre { display: flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 14px; background: var(--haut); color: var(--texte); font-size: 14px; font-weight: 700; max-width: 100%; }
+.bouton-filtre { min-height: 44px; display: flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 14px; background: var(--haut); color: var(--texte); font-size: 14px; font-weight: 700; max-width: 100%; }
 .bouton-filtre svg { display: block; width: 18px; height: 18px; }
 .bouton-filtre small { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bouton-filtre.on { box-shadow: 0 0 0 2px var(--accent); }
@@ -491,8 +485,8 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .manquant { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; }
 .manquant img, .manquant .sans-affiche { width: 36px; height: 54px; border-radius: 7px; object-fit: cover; background: var(--champ); display: grid; place-items: center; cursor: zoom-in; }
 .manquant b { display: block; font-size: 14px; }
-.manquant small { color: var(--doux); font-size: 12px; }
-.ajouter-manquant { width: 36px; height: 36px; padding: 0; border-radius: 50%; background: var(--accent); color: var(--sur-accent); font-size: 18px; }
+.manquant small { color: var(--doux); font-size: 13px; }
+.ajouter-manquant { width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--accent); color: var(--sur-accent); font-size: 18px; }
 
 /* Cadeaux : le classement. Le numéro se touche, ou se glisse pour déplacer la carte. */
 .numero { grid-row: span 2; align-self: start; width: 44px; min-height: 44px; padding: 6px 0; border-radius: 14px; background: var(--haut); color: var(--fort); display: grid; place-items: center; align-content: center; gap: 5px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -523,8 +517,8 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 
 /* Cadeaux : étoile coup de cœur */
 .idee .coin { display: flex; align-items: center; gap: 6px; justify-self: end; }
-.etoile-cdc { width: 32px; height: 32px; padding: 0; border-radius: 50%; background: none; color: var(--doux); font-size: 22px; line-height: 1; }
-.etoile-cdc.on { color: #f5a524; }
+.etoile-cdc { width: 44px; height: 44px; margin: -8px -10px -8px -6px; padding: 0; border-radius: 50%; background: none; color: var(--doux); font-size: 22px; line-height: 1; }
+.etoile-cdc.on { color: var(--etoile); }
 .filtres:not(.deux) button { font-size: clamp(13px, 3.7vw, 14.5px); padding-inline: 0; white-space: nowrap; }
 .filtres.carnet:not(.deux) button { font-size: 15px; }
 
@@ -535,7 +529,6 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .case-vu.on { color: var(--fort); }
 .case-vu.on > span:first-child { background: var(--accent); border-color: transparent; }
 .case-vu.on svg { opacity: 1; }
-.icone-courses { font-size: 26px; line-height: 1; }
 .courses { display: grid; gap: 8px; }
 .courses .rien { padding: 16px; }
 .article { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; padding: 10px 12px; background: var(--champ); font-weight: 400; }
@@ -566,15 +559,17 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .nom-jour { text-align: center; font-size: 12px; font-weight: 700; color: var(--doux); }
 .jour { position: relative; aspect-ratio: 1; padding: 2px; border-radius: 50%; background: none; display: grid; place-items: center; align-content: center; gap: 0; font-size: 15px; }
 .jour i { font-style: normal; font-size: 12px; line-height: 1; }
-.jour.passe { opacity: .5; }
+.jour.passe { color: var(--doux); }
 .jour.aujourdhui { outline: 2px solid var(--accent); outline-offset: -2px; color: var(--fort); font-weight: 700; }
 .jour.dehors { background: var(--accent); color: var(--sur-accent); }
+.jour.dehors.passe { background: var(--haut); color: var(--texte); }
 .jour .point { top: 0; left: auto; right: 0; width: 8px; height: 8px; }
 .ligne-sortie { display: flex; align-items: center; gap: 12px; }
 .ligne-sortie > span:nth-child(2) { flex: 1; min-width: 0; }
 .ligne-sortie b { display: block; }
 .ligne-sortie small { color: var(--doux); font-size: 13px; }
-.ligne-sortie.passee { opacity: .6; }
+.ligne-sortie.passee { background: none; box-shadow: inset 0 0 0 1px var(--bord); }
+.titre-partie { font-size: 19px; font-weight: 700; padding: 10px 2px 0; }
 .date-sortie { flex: none; width: 46px; height: 46px; border-radius: 14px; background: var(--haut); color: var(--fort); display: grid; place-items: center; align-content: center; line-height: 1.05; }
 .date-sortie b { font-size: 18px; }
 .date-sortie small { font-size: 11px; color: inherit !important; }
@@ -588,10 +583,6 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .boutons-photo button { padding: 9px 14px; font-size: 14px; }
 
 /* Noter à la chaîne (façon Tinder) */
-.bouton-noter { display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 18px; padding: 12px 14px; background: none; box-shadow: inset 0 0 0 2px var(--haut); }
-.bouton-noter > span:first-child { font-size: 26px; line-height: 1; }
-.bouton-noter b { display: block; font-size: 16px; }
-.bouton-noter small { color: var(--doux); font-size: 13px; font-weight: 500; }
 dialog.noter { width: 100%; height: 100dvh; overflow: hidden; background: var(--fond); }
 .noter > div { max-width: 460px; height: 100%; margin: auto; padding: calc(12px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
 .haut-noter, .bas-noter { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -632,7 +623,7 @@ body[data-onglet=jour] { --creux: 150px; }
 body[data-onglet=jour] .bandeau-haut { padding-bottom: var(--creux); }
 body[data-onglet=jour] #liste { margin-top: calc(8px - var(--creux)); }
 .duo { --r: 74px; --droite: 0px; --monte: 30px; position: relative; padding-bottom: calc(var(--r) - var(--monte)); margin-bottom: 4px; }
-.duo-grande { position: relative; display: block; width: 100%; height: min(94vw, 400px); padding: 0; border-radius: 30px; overflow: hidden; background: var(--haut); color: var(--texte); text-align: left; }
+.duo-grande { position: relative; display: block; width: 100%; height: min(82vw, 360px); padding: 0; border-radius: 30px; overflow: hidden; background: var(--haut); color: var(--texte); text-align: left; }
 .duo:not(.seul) .duo-grande { -webkit-mask: radial-gradient(circle at calc(100% - var(--droite) - var(--r)) calc(100% - var(--monte)), #0000 calc(var(--r) + 8px), #000 calc(var(--r) + 8.5px)); mask: radial-gradient(circle at calc(100% - var(--droite) - var(--r)) calc(100% - var(--monte)), #0000 calc(var(--r) + 8px), #000 calc(var(--r) + 8.5px)); }
 .duo-grande:active, .duo-petite:active { transform: none; }
 .duo-grande:focus-visible { outline-offset: -5px; }
@@ -933,3 +924,55 @@ dialog.ceremonie { margin: 0; }
 .suite-photo { width: calc(100% - 40px); max-width: 340px; display: grid; justify-items: center; gap: 8px; }
 .suite-photo b { padding: 8px 16px; border-radius: 99px; background: #0009; font-size: 17px; }
 .suite-photo button { padding: 8px 14px; font-size: 13px; background: #0009; color: #fff; }
+
+/* ---------- Raccourcis en cases (aujourdhui.js : tuile) ---------- */
+.ce-soir { display: grid; gap: 10px; padding-top: 6px; }
+.ce-soir h2 { font-size: 22px; font-weight: 700; line-height: 1.1; padding-left: 2px; }
+.tuiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.tuile { display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 10px 12px; border-radius: 18px; background: var(--haut); color: var(--texte); text-align: left; }
+.tuile > span:first-child { flex: none; font-size: 26px; line-height: 1; }
+.tuile > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.tuile b { display: block; font-size: 16px; font-weight: 700; line-height: 1.15; }
+.tuile small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: 14px; font-weight: 500; line-height: 1.2; }
+/* C'est à moi de jouer : la case se remplit. */
+.tuile.a-toi { background: var(--accent); color: var(--sur-accent); }
+.debout .tuile { flex-direction: column; align-items: start; justify-content: space-between; min-height: 116px; padding: 12px; }
+.debout .tuile > span:first-child { font-size: 32px; }
+
+/* ---------- Films et séries : le mur d'affiches ---------- */
+.mur { grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); gap: 20px 12px; align-items: start; }
+.mur > :not(.affiche, .saga), .mur > .saga.ouverte { grid-column: 1 / -1; }
+.affiche { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 0; background: none; border-radius: 16px; align-items: center; }
+.affiche .vignette { grid-area: 1 / 1 / 2 / 3; width: 100%; height: auto; aspect-ratio: 2 / 3; border-radius: 16px; margin-bottom: 6px; font-size: 64px; }
+.affiche h2 { grid-column: 1 / 3; font-size: 17px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.affiche .badge { grid-area: 1 / 1 / 2 / 3; place-self: start end; margin: 8px; padding: 5px 10px; border-radius: 99px; font-size: 15px; background: var(--carte); color: var(--texte); }
+.affiche .badge.envie { color: var(--fort); }
+.affiche .badge.toi { background: var(--toi); color: var(--toi-texte); }
+.affiche .sous { grid-column: 1 / 3; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.affiche .sous:empty { display: none; }
+.affiche .notes { grid-column: 1 / 3; gap: 4px 12px; font-size: 15px; }
+.affiche .notes b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.affiche .notes .avatar { width: 22px; height: 22px; }
+.affiche .case-vu { grid-area: 1 / 1 / 2 / 3; place-self: end; margin: 0 8px 14px; min-height: 40px; background: var(--carte); color: var(--texte); }
+.affiche.nouvelle, .mur > .saga.nouvelle { box-shadow: none; }
+.affiche.nouvelle .vignette { box-shadow: 0 0 0 3px var(--accent); }
+.affiche .nouveau { top: 8px; left: 8px; font-size: 13px; padding: 4px 10px; }
+.mur > .dans-saga { width: 100%; margin: 0; border: 0; }
+/* Une saga fermée tient dans une case, comme un film : ses affiches en éventail. */
+.mur > .saga:not(.ouverte) { grid-template-columns: 1fr; gap: 2px; padding: 0; background: none; }
+.saga:not(.ouverte) .pile { height: auto; aspect-ratio: 2 / 3; margin-bottom: 6px; border-radius: 16px; background: var(--haut); overflow: hidden; }
+.saga:not(.ouverte) .pile > * { top: 19%; left: calc(18% + (var(--k) - 1) * 13%); width: 62%; height: 62%; font-size: 40px; transform: rotate(calc((var(--k) - 1) * 9deg)); }
+.saga:not(.ouverte) .fleche { display: none; }
+
+/* ---------- Profil : une seule liste, séparée par des filets ---------- */
+.liste-liens { border-radius: 16px; background: var(--champ); overflow: hidden; }
+.liste-liens .lien-idees { min-height: 50px; border-radius: 0; background: none; }
+.liste-liens .lien-idees + .lien-idees { box-shadow: inset 0 1px var(--bord); }
+.liste-liens .lien-idees:focus-visible { outline-offset: -4px; }
+
+/* Une note sans titre : son texte se lit comme un titre. */
+.postit .apercu:first-child { color: var(--texte); font-size: 17px; }
+/* La date d'une sortie, dans une ligne d'« Aujourd'hui ». */
+.ligne-jour .date-sortie { width: 38px; height: 38px; margin-left: -2px; border-radius: 12px; }
+.ligne-jour .date-sortie b { font-size: 16px; line-height: 1; }
+.ligne-jour .date-sortie small { font-size: 11px; line-height: 1.1; }

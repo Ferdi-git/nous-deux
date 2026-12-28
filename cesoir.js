@@ -32,6 +32,7 @@ export function etat() {
   if (films().length < 2) return null;
   const moi = Object.keys(doc[c.moi().uid] || {}).length, lui = Object.keys(doc[c.autreUid()] || {}).length, [f] = accords();
   return { icone: "🍿", titre: "On regarde quoi ce soir ?", faire: ouvrir, point: !!lui && !moi,
+    court: f ? `${f.titre} 🎉` : lui && !moi ? "À toi !" : moi ? `On attend ${c.autreUid() ? c.prenom(c.autreUid()) : "l'autre"}` : "Choisir un film",
     sous: f ? `Ce soir : ${f.titre} 🎉` : lui && !moi ? `${c.prenom(c.autreUid())} a déjà choisi, à toi !` : moi ? `Pas encore d'accord. En attente de ${c.autreUid() ? c.prenom(c.autreUid()) : "l'autre"}…` : "Glissez vos films à voir, je trouve celui qui plaît aux deux" };
 }
 
