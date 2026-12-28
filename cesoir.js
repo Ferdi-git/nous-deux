@@ -2,6 +2,7 @@
 // Un document par soir : reglages/cesoir-AAAA-MM-JJ = { uid: { idDuFilm: true ou false } }.
 import * as store from "./store.js";
 import { GRANDE } from "./tmdb.js";
+import { vitesse, position, sens, envoler, revenir } from "./gestes.js";
 
 let c = null;            // outils fournis par app.js
 let jour = null, doc = {}, stop = null, redessiner = null;
@@ -45,9 +46,7 @@ export function ouvrir() {
     if (occupe) return;
     occupe = true;
     const carte = boite.querySelector(".dessus");
-    carte.style.transition = "transform .28s ease-in, opacity .28s";
-    carte.style.transform = `translateX(${oui ? 130 : -130}%) rotate(${oui ? 22 : -22}deg)`; carte.style.opacity = "0";
-    setTimeout(() => { occupe = false; touche = false; voter(f, oui); dessiner(); }, 260);
+    envoler(carte, oui ? 1 : -1, 0, () => { occupe = false; touche = false; voter(f, oui); dessiner(); });
   }
   const faireCarte = (f, dessus, tampon) => {
     const image = GRANDE(f.poster);
@@ -56,9 +55,16 @@ export function ouvrir() {
       el("div", { className: "texte-noter" }, el("h3", { textContent: f.titre }), el("p", { textContent: [f.details || f.annee, ...c.genresDe(f).slice(0, 2)].filter(Boolean).join(" · ") })));
     if (!dessus) return carte;
     let x = 0, actif = null;
-    carte.addEventListener("pointerdown", (e) => { if (occupe || actif !== null || e.button) return; actif = e.pointerId; x = e.clientX; touche = true; carte.setPointerCapture(actif); carte.style.transition = "none"; });
+    const v = vitesse();
+    carte.addEventListener("pointerdown", (e) => {
+      if (occupe || actif !== null || e.button) return;
+      const ou = position(carte).x;                // rattrapée pendant qu'elle revient
+      actif = e.pointerId; x = e.clientX - ou; touche = true; v.debut(e.clientX, 0, e.timeStamp);
+      carte.setPointerCapture(actif); carte.style.transition = "none"; carte.style.transform = `translateX(${ou}px) rotate(${ou / 18}deg)`;
+    });
     carte.addEventListener("pointermove", (e) => {
       if (e.pointerId !== actif) return;
+      v.bouge(e.clientX, 0, e.timeStamp);
       const dx = e.clientX - x;
       carte.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
       tampon.hidden = Math.abs(dx) < 60; tampon.classList.toggle("non", dx < 0); tampon.textContent = dx > 0 ? "Oui !" : "Pas ce soir";
@@ -66,10 +72,10 @@ export function ouvrir() {
     const lacher = (e) => {
       if (e.pointerId !== actif) return;
       actif = null;
-      const dx = e.clientX - x;
+      const choix = e.type === "pointerup" ? sens(e.clientX - x, v.fin(e.timeStamp).vx, 60) : 0;
       tampon.hidden = true;
-      if (e.type === "pointerup" && Math.abs(dx) >= 60) return partir(f, dx > 0);
-      touche = false; carte.style.transition = "transform .25s"; carte.style.transform = "";
+      if (choix) return partir(f, choix > 0);
+      touche = false; revenir(carte);
     };
     carte.addEventListener("pointerup", lacher); carte.addEventListener("pointercancel", lacher);
     return carte;

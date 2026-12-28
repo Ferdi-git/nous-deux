@@ -3,6 +3,7 @@
 // Film ou série pas encore vu : les étoiles disent l'envie, comme dans sa fiche.
 import * as store from "./store.js";
 import { GRANDE } from "./tmdb.js";
+import { vitesse, position, sens, envoler, revenir } from "./gestes.js";
 
 let c = null;
 const boite = document.querySelector("#noter");
@@ -13,6 +14,12 @@ const SEUIL = 60, LOIN = 150;   // en pixels : au-delà de SEUIL la carte part, 
 export function noteDuGeste(dx, dy) {
   if (Math.abs(dx) >= Math.abs(dy)) return dx > LOIN ? 5 : dx > SEUIL ? 4 : dx < -LOIN ? 1 : dx < -SEUIL ? 2 : 0;
   return dy < -SEUIL ? 3 : 0;
+}
+// Au lâcher : la vitesse compte aussi. Un petit coup de doigt suffit (4, 2 ou 3 étoiles), un coup en sens inverse annule.
+export function noteAuLacher(dx, dy, vx, vy) {
+  const cote = Math.abs(dx) >= Math.abs(dy), note = noteDuGeste(dx, dy);
+  const s = cote ? sens(dx, vx, SEUIL) : dy < 0 ? sens(dy, vy, SEUIL) : 0;
+  return !s ? 0 : note || (cote ? (s > 0 ? 4 : 2) : 3);
 }
 const MOTS = { 1: "Pas du tout", 2: "Bof", 3: "Correct", 4: "J'aime", 5: "J'adore" };
 const ENVIES = { 1: "Aucune envie", 2: "Bof", 3: "Pourquoi pas", 4: "J'ai envie", 5: "Trop envie" };
@@ -48,11 +55,7 @@ export function ouvrir({ r, col, ids, trouver }) {
     occupe = true;
     boite.querySelector(".tampon").hidden = true;
     const carte = boite.querySelector(".carte-noter.dessus");
-    const loin = Math.max(innerWidth, 500) / (Math.hypot(dx, dy) || 1) * 1.3;
-    carte.style.transition = "transform .28s ease-in, opacity .28s";
-    carte.style.transform = `translate(${dx * loin}px, ${dy * loin}px) rotate(${Math.sign(dx) * 24}deg)`;
-    carte.style.opacity = "0";
-    setTimeout(() => { occupe = false; n++; dejaVu = false; dessiner(); }, 260);
+    envoler(carte, dx, dy, () => { occupe = false; n++; dejaVu = false; dessiner(); });
   }
   function annuler() {
     const d = faits.pop();
@@ -79,13 +82,18 @@ export function ouvrir({ r, col, ids, trouver }) {
 
   function glisser(carte, tampon, item, envie) {
     let x = 0, y = 0, actif = null;
+    const v = vitesse();
     carte.addEventListener("pointerdown", (e) => {
       if (occupe || actif !== null || e.button) return;
-      actif = e.pointerId; x = e.clientX; y = e.clientY;
+      const ou = position(carte);                  // rattrapée pendant qu'elle revient
+      actif = e.pointerId; x = e.clientX - ou.x; y = e.clientY - ou.y;
+      v.debut(e.clientX, e.clientY, e.timeStamp);
       carte.setPointerCapture(actif); carte.style.transition = "none";
+      carte.style.transform = `translate(${ou.x}px, ${ou.y}px) rotate(${ou.x / 18}deg)`;
     });
     carte.addEventListener("pointermove", (e) => {
       if (e.pointerId !== actif) return;
+      v.bouge(e.clientX, e.clientY, e.timeStamp);
       const dx = e.clientX - x, dy = e.clientY - y, note = noteDuGeste(dx, dy);
       carte.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
       tampon.hidden = !note;
@@ -96,9 +104,10 @@ export function ouvrir({ r, col, ids, trouver }) {
     const lacher = (e) => {
       if (e.pointerId !== actif) return;
       actif = null;
-      const dx = e.clientX - x, dy = e.clientY - y, note = e.type === "pointerup" ? noteDuGeste(dx, dy) : 0;
-      if (note) return donner(item, note, dx, dy);
-      carte.style.transition = "transform .25s"; carte.style.transform = "";
+      const dx = e.clientX - x, dy = e.clientY - y, { vx, vy } = v.fin(e.timeStamp);
+      const note = e.type === "pointerup" ? noteAuLacher(dx, dy, vx, vy) : 0;   // geste interrompu par le téléphone : la carte revient
+      if (note) { allumer(note); return donner(item, note, dx, dy); }
+      revenir(carte);
       tampon.hidden = true; allumer(0);
     };
     carte.addEventListener("pointerup", lacher);

@@ -8,6 +8,7 @@
   --toile: #c2416b; --sur-toile: #fff; --fond: #fff4f7; --haut: #ffd9e3; --carte: #fff; --texte: #3a1524; --doux: #7d5667; --bord: #f1d3dd;
   --accent: #c2416b; --sur-accent: #fff; --fort: #a52d56; --etoile: #c97f06; --vide-etoile: #ecd6de;
   --champ: #fdebf1; --leve: 0 8px 28px #3a152426; --verre: #ffffffcc;
+  --sortie: cubic-bezier(.23, 1, .32, 1); --tiroir: cubic-bezier(.32, .72, 0, 1);   /* mouvements : arriver ou partir ; fiche du bas */
   --toi: #e4eaff; --toi-texte: #3548b0; --fait: #fff9fb; --rouge: #cf3037; --part-teinte: 100%;
 }
 @media (prefers-color-scheme: dark) {
@@ -20,14 +21,18 @@
 
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html { background: var(--fond); }
+html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   font: 16px/1.4 Gabarito, system-ui, sans-serif; color: var(--texte); min-height: 100dvh; background: var(--fond);
 }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; background: var(--champ); border: 0; border-radius: 14px; padding: 12px 16px; font-weight: 600; }
 :is(button, a, [role=button]):focus-visible { outline: 3px solid var(--fort); outline-offset: 2px; }
+/* Toucher : réponse dès que le doigt se pose, pas d'attente du double toucher, et un appui long ne sélectionne pas le nom d'un bouton. */
+button { transition: transform .12s var(--sortie); }
 button:active { transform: scale(.97); }
+button, a, label, summary, [role=button] { touch-action: manipulation; }
+button, summary, [role=button] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .principal { background: var(--accent); color: var(--sur-accent); font-weight: 700; }
 input, textarea, select { width: 100%; padding: 12px 14px; border: 2px solid transparent; border-radius: 14px; background: var(--champ); outline: none; }
 input:focus, textarea:focus { border-color: var(--accent); }
@@ -60,9 +65,8 @@ header h1 { font-size: 31px; font-weight: 700; line-height: 1.05; letter-spacing
 
 /* Listes et cartes */
 #liste { max-width: 640px; margin: auto; padding: 14px 16px calc(160px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
-#liste.anim > * { animation: monte .45s both; }
-#liste.anim > :nth-child(2) { animation-delay: .05s; } #liste.anim > :nth-child(3) { animation-delay: .1s; }
-#liste.anim > :nth-child(4) { animation-delay: .15s; } #liste.anim > :nth-child(n+5) { animation-delay: .2s; }
+/* Changer d'onglet, c'est dix fois par jour : un simple fondu court. */
+#liste.anim { animation: fondu .16s var(--sortie); }
 @keyframes monte { from { opacity: 0; transform: translateY(14px); } }
 
 .carte { background: var(--carte); border-radius: 18px; padding: 14px; text-align: left; width: 100%; overflow-wrap: anywhere; font-weight: 400; }
@@ -301,6 +305,8 @@ img.vignette { object-fit: cover; background: var(--champ); }
 /* Barre d'onglets, posée en bas de l'écran. À peine transparente : un fond opaque par-dessus la carte des endroits en efface une bande en haut (Chrome). */
 nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(68px + env(safe-area-inset-bottom)); padding: 0 max(4px, 50% - 280px) env(safe-area-inset-bottom); background: color-mix(in srgb, var(--carte) 97%, transparent); border-top: 1px solid var(--bord); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; z-index: 3; }
 nav button { background: none; padding: 6px 0; font-size: 12px; font-weight: 500; color: var(--doux); display: grid; justify-items: center; gap: 3px; }
+/* Clavier ouvert : la barre du bas laisse la place à ce qu'on écrit. */
+@media (max-height: 540px) and (max-width: 500px) and (pointer: coarse) { nav, #ajouter { visibility: hidden; } }
 nav button svg { width: 46px; height: 28px; padding: 3px; border-radius: 99px; transition: background .2s; }
 nav button.actif { color: var(--fort); font-weight: 700; }
 nav button.actif svg { background: var(--accent); color: var(--sur-accent); }
@@ -308,12 +314,14 @@ nav button.actif svg { background: var(--accent); color: var(--sur-accent); }
 /* Fiches qui glissent du bas */
 dialog { border: 0; padding: 0; background: none; color: var(--texte); max-width: none; max-height: none; }
 dialog::backdrop { background: #2b222680; animation: fondu .25s; }
-dialog.feuille::backdrop { opacity: var(--fond-opacite, 1); }
+dialog.feuille::backdrop { opacity: var(--fond-opacite, 1); transition: opacity .25s var(--sortie); }
+dialog.feuille.tenue::backdrop { transition: none; }
 @keyframes fondu { from { opacity: 0; } }
 dialog.feuille { margin: auto auto 0; width: 100%; max-width: 560px; }
-dialog.feuille[open] > form { animation: glisse .45s cubic-bezier(.2, .9, .3, 1.15); }
-@keyframes glisse { from { transform: translateY(100%); } }
-.feuille > form { overscroll-behavior: contain; background: var(--carte); border-radius: 28px 28px 0 0; padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 14px; max-height: 92dvh; overflow-y: auto; transition: transform .2s; }
+/* Une transition, pas une animation : on peut attraper la fiche pendant qu'elle bouge (voir app.js). */
+@starting-style { dialog.feuille[open] > form { transform: translateY(100%); } }
+.feuille.tenue > form { box-shadow: 0 60px 0 var(--carte); }
+.feuille > form { overscroll-behavior: contain; background: var(--carte); border-radius: 28px 28px 0 0; padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 14px; max-height: 92dvh; overflow-y: auto; transition: transform .5s var(--tiroir); }
 .poignee { width: 40px; height: 5px; border-radius: 9px; background: var(--bord); margin: 0 auto; }
 .zone-poignee { padding: 8px 0 10px; margin: -10px -20px -6px; cursor: grab; }
 .feuille h3 { font-size: 22px; }
@@ -325,8 +333,8 @@ dialog.feuille[open] > form { animation: glisse .45s cubic-bezier(.2, .9, .3, 1.
 
 /* Petite fenêtre au centre (« Supprimer ? ») */
 dialog.alerte { margin: auto; width: calc(100% - 40px); max-width: 340px; }
-dialog.alerte[open] > form { animation: zoom .35s cubic-bezier(.2, .9, .3, 1.3); }
-@keyframes zoom { from { transform: scale(.85); opacity: 0; } }
+dialog.alerte[open] > form { animation: zoom .2s var(--sortie); }
+@keyframes zoom { from { transform: scale(.95); opacity: 0; } }
 .alerte > form { background: var(--carte); border-radius: 28px; padding: 24px 20px 18px; text-align: center; display: grid; gap: 10px; }
 .alerte .icone-ronde { margin: 0 auto 4px; width: 60px; height: 60px; border-radius: 50%; background: var(--haut); display: grid; place-items: center; }
 .alerte h3 { font-size: 18px; }
@@ -340,11 +348,16 @@ dialog.alerte[open] > form { animation: zoom .35s cubic-bezier(.2, .9, .3, 1.3);
 .couple div.moi { border-color: var(--accent); background: var(--fait); }
 .couple .avatar { width: 46px; height: 46px; font-size: 20px; }
 
-#toast { position: fixed; left: 16px; right: 16px; top: calc(12px + env(safe-area-inset-top)); margin: auto; max-width: 480px; background: var(--texte); color: var(--fond); border-radius: 16px; padding: 12px 16px; z-index: 30; box-shadow: 0 8px 24px #0003; }
+#toast { position: fixed; inset: calc(12px + env(safe-area-inset-top)) 16px auto; width: auto; height: auto; margin: 0 auto; border: 0; opacity: 0; transform: translateY(calc(-100% - 24px)); transition: transform .3s var(--sortie), opacity .2s; max-width: 480px; background: var(--texte); color: var(--fond); border-radius: 16px; padding: 12px 16px; z-index: 30; box-shadow: 0 8px 24px #0003; }
 .lien-installer { text-align: center; color: var(--fort); font-size: 14px; margin-top: 8px; }
 @media (display-mode: standalone) { .lien-installer { display: none; } }
 
-@media (prefers-reduced-motion: reduce) { *, *::before, ::backdrop { animation: none !important; transition: none !important; } }
+#toast.la { opacity: 1; transform: none; }
+/* « Réduire les animations » : plus rien ne bouge, il reste des fondus. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { animation: none !important; transition-property: opacity, background-color, color !important; }
+  @starting-style { dialog.feuille[open] > form { transform: none; opacity: 0; } }
+}
 h3:focus{outline:none}
 
 /* ---------- Écrans : recherche, tri, sagas ---------- */
@@ -371,7 +384,7 @@ h3:focus{outline:none}
 
 /* Affiche / photo en grand */
 dialog.grand { margin: auto; width: calc(100% - 24px); max-width: 460px; }
-dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
+dialog.grand[open] > div { animation: zoom .25s var(--sortie); }
 #form-grand { position: relative; background: var(--carte); border-radius: 26px; padding: 14px; display: grid; gap: 8px; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; text-align: center; }
 .grande-image { width: 100%; max-height: 62dvh; object-fit: contain; border-radius: 16px; background: var(--champ); }
 #form-grand h3 { font-size: 20px; }
@@ -392,6 +405,8 @@ dialog.grand[open] > div { animation: zoom .3s cubic-bezier(.2, .9, .3, 1.2); }
 .photos-fiche img, .ajout-photo { width: 84px; height: 84px; border-radius: 14px; object-fit: cover; }
 .ajout-photo { display: grid; place-items: center; align-content: center; gap: 2px; padding: 0; font-size: 24px; background: none; border: 2px dashed var(--bord); color: var(--fort); }
 .ajout-photo small { font-size: 11px; }
+.retirer::before { content: ""; position: absolute; inset: -10px; }   /* petite croix, mais 44 px pour le doigt */
+.ligne-article .retirer::before { content: none; }
 .retirer { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--texte); color: var(--fond); font-size: 12px; }
 .photos-idee { grid-column: 2 / 4; display: flex; gap: 6px; margin-top: 4px; }
 .photos-idee img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
@@ -591,7 +606,8 @@ dialog.noter { width: 100%; height: 100dvh; overflow: hidden; background: var(--
 .bas-noter button { flex: 1; }
 .bas-noter button.on { background: var(--texte); color: var(--fond); }
 .pile-noter { position: relative; flex: 1; min-height: 0; }
-.carte-noter { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 26px; background: var(--carte); transform: scale(.95) translateY(10px); user-select: none; -webkit-user-select: none; }
+.carte-noter { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 26px; background: var(--carte); transform: scale(.95) translateY(10px); transition: transform .24s var(--sortie); user-select: none; -webkit-user-select: none; }
+.carte-noter.monte { transform: none; }
 .carte-noter.dessus { transform: none; touch-action: none; cursor: grab; box-shadow: var(--leve); }
 .image-noter { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--haut); }
 .image-noter img { width: 100%; height: 100%; min-height: 0; object-fit: contain; pointer-events: none; }
