@@ -20,6 +20,7 @@ function toast(message) {
   const t = document.getElementById("toast");
   t.textContent = message;
   t.hidden = false;
+  t.classList.add("la");
   clearTimeout(toast.minuteur);
   toast.minuteur = setTimeout(() => (t.hidden = true), 3000);
 }

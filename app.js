@@ -23,6 +23,7 @@ import * as prefere from "./prefere.js";
 import * as cesoir from "./cesoir.js";
 import * as ceremonie from "./ceremonie.js";
 import * as arrive from "./arrive.js";
+import { vitesse, position } from "./gestes.js";
 
 // Petits dessins (icônes des onglets et des rubriques vides). Ce sont des textes fixes, écrits ici.
 const ICONES = {
@@ -224,10 +225,14 @@ function toast(message, action) {
   const t = $("#toast");
   t.textContent = message + (action ? "  ›" : "");
   t.classList.toggle("cliquable", !!action);
-  t.onclick = action ? () => { t.hidden = true; action(); } : null;
-  t.hidden = false;
+  const ranger = () => { t.classList.remove("la"); toast.minuteur = setTimeout(() => { if (t.matches(":popover-open")) t.hidePopover(); t.hidden = true; }, 200); };
+  t.onclick = action ? () => { clearTimeout(toast.minuteur); ranger(); action(); } : null;
   clearTimeout(toast.minuteur);
-  toast.minuteur = setTimeout(() => (t.hidden = true), 4000);
+  t.hidden = false;
+  if (t.showPopover) { if (t.matches(":popover-open")) t.hidePopover(); t.showPopover(); }   // au-dessus des fiches ouvertes
+  t.offsetWidth;                                 // la position de départ est prise en compte avant de glisser
+  t.classList.add("la");
+  toast.minuteur = setTimeout(ranger, 4000);
 }
 
 // Pas de "await" sur les écritures : hors ligne, la promesse n'aboutit qu'au retour du réseau.
@@ -504,7 +509,29 @@ function allerA(cle, titre) {
   chercher();
 }
 
+// Le bouton (ou le geste) « retour » du téléphone : d'abord ce qui est ouvert, puis « Aujourd'hui », et seulement après on quitte l'app.
+// Une seule étape dans l'historique, posée dès qu'on n'est plus sur « Aujourd'hui ».
+let retourVoulu = false;
+history.replaceState(null, "", location.href);
+history.scrollRestoration = "manual";
+function suivreRetour() {
+  const loin = onglet !== "jour" || !!cadeaux.personneOuverte(), pose = !!history.state?.loin;
+  if (retourVoulu || loin === pose) return;
+  if (loin) history.pushState({ loin: true }, "");
+  else { retourVoulu = true; history.back(); }
+}
+addEventListener("popstate", () => {
+  if (retourVoulu) { retourVoulu = false; return suivreRetour(); }
+  if (history.state?.loin || !moi) return;
+  const ouvert = [...document.querySelectorAll("dialog[open]")].pop();
+  if (ouvert) { if (ouvert.dispatchEvent(new Event("cancel", { cancelable: true }))) ouvert.close(); return suivreRetour(); }
+  if (onglet === "cadeaux" && cadeaux.personneOuverte()) cadeaux.fermerPersonne();
+  else if (onglet !== "jour") { marquerVu(onglet); onglet = onglet === "appli" ? avantIdees : "jour"; }
+  scrollTo(0, 0); afficher(true);
+});
+
 function afficher(animer = false) {
+  suivreRetour();
   const r = RUBRIQUES[onglet];
   $("#titre").textContent = r ? r.titre : "Nous deux";
   if (onglet !== "endroits") endroits.quitter();
@@ -883,72 +910,120 @@ function agrandir(item) {
 // ---------- Fiche qui glisse du bas ----------
 const fiche = $("#fiche");
 const formFiche = $("#form-fiche");
-const fermerFiche = () => fiche.close();
+// La fiche redescend, puis se ferme. Entre-temps on ne peut plus rien y toucher, sauf la rattraper si c'est un geste qui la ferme.
+let descente = null, parGeste = false, perimes = 0;
+const fermerFiche = () => descendre(200, false);
+function descendre(duree, geste) {
+  if (!fiche.open || descente) return;
+  parGeste = geste;
+  formFiche.inert = !geste;
+  formFiche.style.transition = `transform ${duree}ms var(--sortie)`;
+  formFiche.style.transform = "translateY(105%)";
+  fiche.style.setProperty("--fond-opacite", "0");
+  descente = setTimeout(() => fiche.close(), duree);
+}
+function remettreFiche() {
+  clearTimeout(descente); descente = null;
+  formFiche.inert = false;
+  formFiche.style.transform = formFiche.style.transition = "";
+  fiche.classList.remove("tenue");
+  fiche.style.removeProperty("--fond-opacite");
+}
+fiche.addEventListener("close", (e) => {
+  if (e.isTrusted && perimes) { perimes--; e.stopImmediatePropagation(); return; }   // fermeture déjà annoncée par ouvrirFeuille
+  remettreFiche();
+});
+fiche.addEventListener("cancel", (e) => { if (e.target === fiche) { e.preventDefault(); fermerFiche(); } });   // bouton retour d'Android, touche Échap
 fiche.addEventListener("click", (e) => { if (e.target === fiche) fermerFiche(); }); // toucher le fond grisé ferme
 
 // Glisser la fiche vers le bas pour la fermer, comme sur iPhone.
 // Ça marche depuis n'importe où sur la fiche, tant qu'elle est tout en haut de son défilement.
 const poignee = () => el("div", { className: "zone-poignee" }, el("div", { className: "poignee" }));
 {
-  let depart = null, decalage = 0, enCours = false, debut = 0;
-  const suivre = (y) => {
-    decalage = Math.max(0, y - depart);
+  let depart = null, decalage = 0, enCours = false, saisie = 0;
+  const v = vitesse();
+  const suivre = (y, quand) => {
+    v.bouge(0, y, quand);
+    const d = y - depart;
+    decalage = d > 0 ? d : d * 0.15;             // au-delà du haut, elle résiste
     formFiche.style.transform = `translateY(${decalage}px)`;
-    fiche.style.setProperty("--fond-opacite", String(Math.max(0, 1 - decalage / 400)));
+    fiche.style.setProperty("--fond-opacite", String(Math.min(1, Math.max(0, 1 - decalage / formFiche.offsetHeight))));
   };
-  const lacher = () => {
-    if (depart === null) return;
-    const rapide = decalage > 40 && decalage / (Date.now() - debut) > 0.6;
-    depart = null;
-    formFiche.style.transition = "";
-    if (enCours && (decalage > 110 || rapide)) {
-      formFiche.style.transform = "translateY(110%)";
-      setTimeout(fermerFiche, 200);
-    } else {
-      formFiche.style.transform = "";
-      fiche.style.removeProperty("--fond-opacite");
+  // Saisir la fiche là où elle est, même si elle est encore en train de monter ou de redescendre.
+  const saisir = (y, quand) => {
+    decalage = Math.max(0, position(formFiche).y);
+    enCours = decalage > 1;
+    if (enCours) {
+      clearTimeout(descente); descente = null;
+      fiche.classList.add("tenue");
+      formFiche.style.transition = "none"; formFiche.style.transform = `translateY(${decalage}px)`;
     }
-    enCours = false;
+    depart = y - decalage; saisie = decalage;
+    v.debut(0, y, quand);
   };
-  // Doigt (iPhone)
+  const lacher = (quand, annule) => {
+    if (depart === null) return;
+    depart = null;
+    if (!enCours) return;
+    enCours = false;
+    fiche.classList.remove("tenue");
+    const { vy } = annule ? { vy: 0 } : v.fin(quand), hauteur = formFiche.offsetHeight;
+    // Assez loin, ou un coup de doigt vers le bas. Un coup vers le haut la garde ouverte.
+    // Juste posé dessus pendant qu'elle bouge : elle s'ouvre.
+    if (!annule && Math.abs(decalage - saisie) > 4 && (vy > 0.5 || (vy > -0.2 && decalage > Math.min(180, hauteur * 0.4)))) {
+      return descendre(Math.round(Math.min(280, Math.max(120, (hauteur - decalage) / Math.max(vy, 1)))), true);
+    }
+    formFiche.style.transition = "transform .35s var(--tiroir)";
+    formFiche.style.transform = "";
+    fiche.style.removeProperty("--fond-opacite");
+  };
+  // Doigt
   formFiche.addEventListener("touchstart", (e) => {
+    if (depart !== null || (descente && !parGeste)) return;
     // Pas depuis une zone de texte : sinon sélectionner un paragraphe ferme la fiche.
     if (formFiche.scrollTop > 0 || e.target.closest("textarea, input, select, [contenteditable]")) return;
     const sel = getSelection();
     if (sel && !sel.isCollapsed) return;
-    depart = e.touches[0].clientY; decalage = 0; enCours = false; debut = Date.now();
+    saisir(e.touches[0].clientY, e.timeStamp);
   }, { passive: true });
   formFiche.addEventListener("touchmove", (e) => {
     if (depart === null) return;
-    const dy = e.touches[0].clientY - depart;
+    const y = e.touches[0].clientY, dy = y - depart;
     if (!enCours) {
       if (dy < -4) { depart = null; return; }    // on fait défiler vers le haut : pas de glissement
       if (dy < 8) return;
-      enCours = true; formFiche.style.transition = "none";
+      enCours = true; depart = y;                // on part d'ici : pas de saut de 8 pixels
+      fiche.classList.add("tenue"); formFiche.style.transition = "none";
       document.activeElement?.blur?.();          // range le clavier
     }
     e.preventDefault();
-    suivre(e.touches[0].clientY);
+    suivre(y, e.timeStamp);
   }, { passive: false });
-  formFiche.addEventListener("touchend", lacher);
-  formFiche.addEventListener("touchcancel", lacher);
-  // Souris (ordinateur) : seulement par la petite barre du haut
+  formFiche.addEventListener("touchend", (e) => {
+    if (depart !== null && enCours && saisie > 40) e.preventDefault();   // attrapée en route : ce n'est pas un appui sur un bouton
+    lacher(e.timeStamp);
+  });
+  formFiche.addEventListener("touchcancel", (e) => lacher(e.timeStamp, true));   // interrompu par le téléphone : elle reste ouverte
+  // Souris (Chrome sur ordinateur) : par la poignée du haut
   formFiche.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "mouse" || !e.target.closest(".zone-poignee")) return;
-    depart = e.clientY; decalage = 0; enCours = true; debut = Date.now();
-    formFiche.style.transition = "none";
+    if (e.pointerType !== "mouse" || !e.target.closest(".zone-poignee") || (descente && !parGeste)) return;
+    saisir(e.clientY, e.timeStamp);
+    enCours = true; fiche.classList.add("tenue"); formFiche.style.transition = "none";
     formFiche.setPointerCapture(e.pointerId);
   });
-  formFiche.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && depart !== null) suivre(e.clientY); });
-  formFiche.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") lacher(); });
+  formFiche.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && depart !== null) suivre(e.clientY, e.timeStamp); });
+  formFiche.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") lacher(e.timeStamp); });
 }
 
 function ouvrirFeuille(contenu, onsubmit) {
+  if (descente) {                                // l'ancienne n'a pas fini de descendre : on la ferme et on le dit tout de suite
+    perimes++; fiche.close();
+    fiche.dispatchEvent(new Event("close"));
+  }
+  remettreFiche();
   formFiche.replaceChildren(poignee(), ...contenu);
   formFiche.onsubmit = (e) => { e.preventDefault(); onsubmit(); };
-  formFiche.style.transform = "";
-  fiche.style.removeProperty("--fond-opacite");
-  fiche.showModal();
+  if (!fiche.open) fiche.showModal();
 }
 
 // Petite fenêtre au centre. Renvoie une promesse : true si on confirme.
@@ -1364,7 +1439,7 @@ function suivreLeJour() { for (const m of [repas, prefere, cesoir, ceremonie]) m
 function ouvrirDepuisAdresse() {
   if (!location.search) return;
   const partage = rechercher.lirePartage(location.search), quoi = new URLSearchParams(location.search).get("ouvrir");
-  history.replaceState(null, "", location.pathname);          // sinon un rechargement recommencerait
+  history.replaceState(history.state, "", location.pathname);  // sinon un rechargement recommencerait
   if (partage) rechercher.ajouter(partage);
   else ({ ajouter: () => rechercher.ajouter(), arrive: arrive.ouvrir, recherche: rechercher.ouvrir })[quoi]?.();
 }
